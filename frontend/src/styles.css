@@ -1,0 +1,91 @@
+/* ── 기본 ───────────────────────────────────────────── */
+
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --text: #1d2330;
+  --muted: #646b7a;
+  --line: #e2e5ea;
+  --primary: #1f6f5c;
+  --primary-strong: #175748;
+  --primary-soft: #e3f2ed;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+  --info-soft: #e8f0fe;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3 { line-height: 1.3; margin: 0 0 0.5em; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.15rem; }
+a { color: var(--primary); }
+
+.container { width: min(960px, 100% - 32px); margin-inline: auto; }
+.main { padding: 24px 0 64px; }
+
+/* ── 머리글 ─────────────────────────────────────────── */
+
+.site-header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.header-inner { display: flex; align-items: center; gap: 20px; min-height: 60px; flex-wrap: wrap; padding: 8px 0; }
+.brand { font-weight: 700; font-size: 1.1rem; color: var(--primary-strong); text-decoration: none; }
+.nav { display: flex; gap: 4px; flex: 1; }
+.nav a { padding: 6px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+.nav a:hover { background: var(--bg); }
+.nav a.active { color: var(--primary-strong); font-weight: 600; background: var(--primary-soft); }
+.account { display: flex; align-items: center; gap: 8px; }
+.account-name { color: var(--muted); font-size: 0.95rem; }
+
+/* ── 버튼 ───────────────────────────────────────────── */
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 16px; border-radius: 8px; border: 1px solid var(--primary);
+  background: var(--primary); color: #fff; font: inherit; font-weight: 600;
+  text-decoration: none; cursor: pointer;
+}
+.button:hover { background: var(--primary-strong); }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+.button-small { padding: 6px 12px; font-size: 0.9rem; }
+.button-ghost { background: transparent; color: var(--primary); }
+.button-ghost:hover { background: var(--primary-soft); }
+.button-danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
+.button-danger:hover { background: var(--danger-soft); }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── 안내·오류 메시지 ───────────────────────────────── */
+
+.message { position: relative; padding: 12px 40px 12px 14px; border-radius: 8px; margin-bottom: 16px; }
+.message-error { background: var(--danger-soft); color: var(--danger); }
+.message-success { background: var(--primary-soft); color: var(--primary-strong); }
+.message-info { background: var(--info-soft); color: #1a3e7a; }
+.message-close {
+  position: absolute; top: 8px; right: 8px; border: 0; background: transparent;
+  font-size: 1.2rem; line-height: 1; cursor: pointer; color: inherit;
+}
+
+/* ── 카드·폼 ────────────────────────────────────────── */
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.stack { display: grid; gap: 16px; }
+
+.form { display: grid; gap: 14px; }
+.form-narrow { max-width: 420px; margin-inline: auto; }
+.field { display: grid; gap: 6px; }
+.field label { font-weight: 600; font-size: 0.95rem; }
+.field input, .field textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  font: inherit; background: #fff;
+}
+.field input:focus, .field textarea:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+.field input:disabled { background: var(--bg); color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.muted { color: var(--muted); }
+
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); }
+.empty h1 { color: var(--text); }

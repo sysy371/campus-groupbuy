@@ -15,8 +15,9 @@ jwt-secret*
 .env.*
 !.env.example
 
-# 수업 안내 자료 (저장소에 포함하지 않음)
+# 수업 안내 자료와 보고서 작성용 캡처 (저장소에 포함하지 않음)
 /Term_Project_안내문.pdf
+/captures/
 
 # 편집기·운영체제
 .vscode/
