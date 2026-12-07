@@ -26,6 +26,12 @@ export function createParticipationService(db, { groupBuys }) {
       FROM participations p
       JOIN users u ON u.id = p.user_id
      WHERE p.id = ?`);
+  const listByGroupBuy = db.prepare(`
+    SELECT p.*, u.name AS user_name
+      FROM participations p
+      JOIN users u ON u.id = p.user_id
+     WHERE p.group_buy_id = ?
+     ORDER BY p.id`);
   const findJoined = db.prepare(
     "SELECT id FROM participations WHERE group_buy_id = ? AND user_id = ? AND status = 'JOINED'"
   );
@@ -108,6 +114,16 @@ export function createParticipationService(db, { groupBuys }) {
   }
 
   return {
+    /**
+     * 참여자 목록: 그 공구의 개설자만 볼 수 있다 (참여자 이름·수량은 다른 회원에게 공개하지 않는다).
+     * 수령 확인을 위해 취소·무효를 포함한 모든 참여를 신청 순서대로 돌려준다.
+     */
+    listForGroupBuy(user, groupBuyId) {
+      const groupBuy = getGroupBuyRowOrThrow(groupBuyId);
+      if (groupBuy.owner_id !== user.id) throw forbidden('본인이 개설한 공구의 참여자만 볼 수 있습니다.');
+      return listByGroupBuy.all(groupBuyId).map(toParticipationResponse);
+    },
+
     /**
      * 공구 참여: 개설자 본인은 참여할 수 없고, 한 공구에 진행 중인 참여는 한 사람당 하나다.
      * 검사 → 신청 수량 증가 → 참여 추가를 한 트랜잭션으로 묶는다.

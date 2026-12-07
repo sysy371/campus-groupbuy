@@ -275,3 +275,34 @@ test('취소 요청에 본문 필드를 보내면 400이다', async (t) => {
   assert.equal(res.status, 400);
   assert.equal(res.body.code, 'BAD_INPUT');
 });
+
+// ── 참여자 목록 ───────────────────────────────────────
+
+test('개설자는 취소를 포함한 참여자 목록을 신청 순서대로 볼 수 있다', async (t) => {
+  const { request, owner, a, b, groupBuy, join, cancelParticipation } = await setupGroupBuy(t);
+  await join(a, 2);
+  const joinedB = await join(b, 1);
+  await cancelParticipation(b, joinedB.body.participation.id);
+
+  const res = await request('GET', `/api/group-buys/${groupBuy.id}/participations`, { token: owner.token });
+
+  assert.equal(res.status, 200);
+  assert.deepEqual(
+    res.body.map((p) => [p.user.name, p.quantity, p.status]),
+    [['참여자A', 2, 'JOINED'], ['참여자B', 1, 'CANCELLED']]
+  );
+});
+
+test('개설자가 아니면 (참여자도) 참여자 목록을 볼 수 없다', async (t) => {
+  const { request, a, b, groupBuy, join } = await setupGroupBuy(t);
+  await join(a, 1);
+  const path = `/api/group-buys/${groupBuy.id}/participations`;
+
+  for (const user of [a, b]) {
+    const res = await request('GET', path, { token: user.token });
+    assert.equal(res.status, 403, user.username);
+    assert.equal(res.body.code, 'FORBIDDEN', user.username);
+  }
+  assert.equal((await request('GET', path)).status, 401);
+  assert.equal((await request('GET', '/api/group-buys/999/participations', { token: a.token })).status, 404);
+});

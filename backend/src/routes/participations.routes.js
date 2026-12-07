@@ -7,6 +7,12 @@ const QUANTITY_RULE = { label: '수량', min: 1, max: 1000 };
 export function participationsRouter({ service, auth }) {
   const router = Router();
 
+  // 참여자 목록 — 그 공구의 개설자만
+  router.get('/group-buys/:id/participations', auth.requireAuth, (req, res) => {
+    const groupBuyId = parseId(req.params.id, '공동구매 ID');
+    res.json(service.listForGroupBuy(req.user, groupBuyId));
+  });
+
   // 공구 참여: { quantity }
   router.post('/group-buys/:id/participations', auth.requireAuth, (req, res) => {
     const groupBuyId = parseId(req.params.id, '공동구매 ID');
