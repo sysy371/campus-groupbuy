@@ -177,7 +177,9 @@ npm test
 │   │   ├── auth.jsx        로그인 상태 (로그인·회원가입·로그아웃, 토큰 만료 처리)
 │   │   ├── hooks.js        데이터 불러오기, 중복 제출 방지
 │   │   ├── pages/          화면 (목록, 상세, 개설·수정, 내 공구함, 로그인·회원가입)
-│   │   └── components/     공통 화면 요소 (참여 패널, 개설자 메뉴, 상태 배지 등)
+│   │   ├── components/     공통 화면 요소 (참여 패널, 개설자 메뉴, 확인 창, 상태 배지 등)
+│   │   └── assets/         글꼴(Pretendard, SIL OFL 1.1 — 라이선스 파일 포함)과 화면 그림(SVG)
+│   ├── public/             사이트 로고 (favicon.svg)
 │   └── vite.config.js      빌드 설정, 개발 서버의 /api 전달
 ├── Dockerfile              화면 빌드 + 서버 실행 이미지
 ├── .env.example            환경변수 항목과 설명
