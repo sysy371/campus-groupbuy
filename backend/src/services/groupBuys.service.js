@@ -1,5 +1,6 @@
 import { SQL_NOW, transaction } from '../db.js';
 import { badInput, conflict, forbidden, invalidState, notFound } from '../errors.js';
+import { createSettle } from './settlement.js';
 
 export const GROUP_BUY_STATUSES = ['OPEN', 'CLOSED', 'FAILED', 'CANCELLED', 'COMPLETED'];
 
@@ -53,6 +54,7 @@ export function createGroupBuyService(db) {
            max_quantity = ?, max_per_user = ?, updated_at = ${SQL_NOW}
      WHERE id = ?`);
   const deleteGroupBuy = db.prepare('DELETE FROM group_buys WHERE id = ?');
+  const settle = createSettle(db);
 
   function getRowOrThrow(id) {
     const row = findById.get(id);
@@ -134,6 +136,21 @@ export function createGroupBuyService(db) {
           throw conflict('HAS_PARTICIPATIONS', '참여 기록이 있는 공구는 삭제할 수 없습니다. 개설 취소를 이용해 주세요.');
         }
         deleteGroupBuy.run(id);
+      });
+    },
+
+    /**
+     * 마감: 개설자만, OPEN일 때만. 신청 수량이 목표 이상이면 CLOSED(참여 전원 CONFIRMED),
+     * 모자라면 FAILED(참여 전원 VOIDED). 공구와 참여 상태를 한 트랜잭션에서 바꾼다.
+     */
+    close(user, id) {
+      return transaction(db, () => {
+        const row = getRowOrThrow(id);
+        assertOwner(row, user, '본인이 개설한 공구만 마감할 수 있습니다.');
+        if (row.status !== 'OPEN') throw invalidState('진행 중(OPEN)인 공구만 마감할 수 있습니다.');
+
+        settle(id, row.reserved_quantity >= row.target_quantity ? 'CLOSED' : 'FAILED');
+        return toGroupBuyResponse(getRowOrThrow(id));
       });
     }
   };

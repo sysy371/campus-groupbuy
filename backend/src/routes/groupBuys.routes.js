@@ -63,6 +63,13 @@ export function groupBuysRouter({ service, auth }) {
     res.json(service.update(req.user, id, changes));
   });
 
+  // 마감: 본문 없음. 결과(CLOSED 또는 FAILED)는 응답의 status로 알 수 있다.
+  router.post('/:id/close', auth.requireAuth, (req, res) => {
+    const id = parseId(req.params.id, '공동구매 ID');
+    readBody(req.body, [], { allowEmpty: true });
+    res.json(service.close(req.user, id));
+  });
+
   // 공구 삭제: 성공하면 본문 없이 204.
   router.delete('/:id', auth.requireAuth, (req, res) => {
     service.remove(req.user, parseId(req.params.id, '공동구매 ID'));
