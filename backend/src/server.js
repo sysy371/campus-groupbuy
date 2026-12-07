@@ -1,8 +1,10 @@
 import { loadConfig } from './config.js';
+import { openDb } from './db.js';
 import { createApp } from './app.js';
 
 const config = loadConfig();
-const app = createApp();
+const db = openDb(config.dbPath);
+const app = createApp({ db });
 
 const server = app.listen(config.port, config.host, (error) => {
   if (error) {
@@ -15,7 +17,10 @@ const server = app.listen(config.port, config.host, (error) => {
 // docker stop은 SIGTERM을 보낸다. 받으면 진행 중인 요청을 마치고 종료한다.
 function shutdown(signal) {
   console.log(`${signal} 신호를 받아 서버를 종료합니다.`);
-  server.close(() => process.exit(0));
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
   setTimeout(() => process.exit(1), 5000).unref();
 }
 process.on('SIGINT', () => shutdown('SIGINT'));
