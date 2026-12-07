@@ -46,8 +46,11 @@ docker run -d --name campus-groupbuy -p 3000:3000 \
   campus-groupbuy
 ```
 
-- `<비밀번호>` 자리에 시연 계정에 쓸 비밀번호를 직접 정해 넣습니다 (8~64자, 영문과 숫자 포함). 규칙에 맞지 않으면 서버가 이유를 출력하고 종료합니다.
+- `<비밀번호>`는 꺾쇠까지 지우고, 시연 계정에 쓸 비밀번호를 직접 정해 넣습니다 (8~64자, 영문과 숫자 포함). 규칙에 맞지 않으면 서버가 이유를 출력하고 종료합니다.
+- Windows PowerShell에서는 줄 끝의 `\`가 동작하지 않으므로 한 줄로 입력합니다.
+  `docker run -d --name campus-groupbuy -p 3000:3000 -v campus-groupbuy-data:/app/data -e DEMO_PASSWORD=<비밀번호> campus-groupbuy`
 - 브라우저에서 `http://localhost:3000`을 엽니다. `http://localhost:3000/api/health`가 `{"status":"ok"}`이면 정상입니다.
+- 페이지가 열리지 않으면 `docker ps -a`로 컨테이너가 `Up`인지 보고, `Exited`이면 `docker logs campus-groupbuy`에서 이유를 확인합니다. 설정을 고쳐 다시 실행할 때는 같은 이름의 컨테이너가 남아 있으면 실행되지 않으므로 먼저 `docker rm -f campus-groupbuy`로 지웁니다.
 - `demo1`~`demo4` 계정에 위에서 정한 비밀번호로 로그인할 수 있습니다 ([시연 데이터](#시연-데이터)). `-e DEMO_PASSWORD=...`를 빼면 빈 DB로 시작하고, 회원가입해서 사용합니다.
 - DB와 JWT 서명 키는 `campus-groupbuy-data` 볼륨에 저장되어, 컨테이너를 멈추거나 지웠다가 다시 만들어도 유지됩니다.
 - 서버 로그: `docker logs campus-groupbuy`, 중지·재시작: `docker stop campus-groupbuy` / `docker start campus-groupbuy`
