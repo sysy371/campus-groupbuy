@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -73,4 +74,19 @@ export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
   }
 
   return { db, dbPath, jwtSecret, baseUrl, request, createUser };
+}
+
+/**
+ * 설계 문서 4장의 불변식을 검사한다.
+ * 모든 공구에서 reserved_quantity = 본인이 취소하지 않은 참여 수량의 합.
+ */
+export function assertReservedInvariant(db) {
+  const broken = db.prepare(`
+    SELECT g.id, g.reserved_quantity,
+           COALESCE(SUM(CASE WHEN p.status <> 'CANCELLED' THEN p.quantity END), 0) AS actual
+      FROM group_buys g
+      LEFT JOIN participations p ON p.group_buy_id = g.id
+     GROUP BY g.id
+    HAVING g.reserved_quantity <> actual`).all();
+  assert.deepEqual(broken, [], '신청 수량과 참여 수량 합이 다른 공구가 있다');
 }
