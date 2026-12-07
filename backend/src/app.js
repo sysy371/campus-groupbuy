@@ -1,5 +1,6 @@
 import express from 'express';
 import { errorHandler, notFound } from './errors.js';
+import { createAuthMiddleware } from './auth/middleware.js';
 import { authRouter } from './routes/auth.routes.js';
 
 /**
@@ -13,12 +14,19 @@ export function createApp({ db, jwtSecret, jwtTtlSeconds = 3600 }) {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
 
+  const auth = createAuthMiddleware({ db, secret: jwtSecret });
+
   app.get('/api/health', (req, res) => {
     db.prepare('SELECT 1').get(); // DB 연결까지 확인한다.
     res.json({ status: 'ok' });
   });
 
   app.use('/api/auth', authRouter({ db, jwtSecret, jwtTtlSeconds }));
+
+  // 내 정보: 토큰으로 확인한 사용자의 공개 정보만 돌려준다.
+  app.get('/api/me', auth.requireAuth, (req, res) => {
+    res.json(req.user);
+  });
 
   // 위에서 처리하지 않은 /api 요청은 JSON 404로 응답한다.
   app.use('/api', () => {
