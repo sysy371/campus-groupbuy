@@ -31,7 +31,7 @@ export function createApp({ db, jwtSecret, jwtTtlSeconds = 3600 }) {
 
   app.use('/api/auth', authRouter({ db, jwtSecret, jwtTtlSeconds }));
   app.use('/api/me', meRouter({ groupBuys, participations, auth }));
-  app.use('/api/group-buys', groupBuysRouter({ service: groupBuys, auth }));
+  app.use('/api/group-buys', groupBuysRouter({ service: groupBuys, participations, auth }));
   app.use('/api', participationsRouter({ service: participations, auth }));
 
   // 위에서 처리하지 않은 /api 요청은 JSON 404로 응답한다.

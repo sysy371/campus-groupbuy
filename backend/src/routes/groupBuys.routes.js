@@ -21,7 +21,7 @@ function readField(body, field, required) {
     : intField(body, field, { ...rule, required });
 }
 
-export function groupBuysRouter({ service, auth }) {
+export function groupBuysRouter({ service, participations, auth }) {
   const router = Router();
 
   // 공구 목록: 누구나 볼 수 있다. ?status=OPEN 처럼 상태로 거를 수 있다.
@@ -33,9 +33,12 @@ export function groupBuysRouter({ service, auth }) {
     res.json(service.list({ status }));
   });
 
-  // 공구 상세: 누구나 볼 수 있다.
-  router.get('/:id', (req, res) => {
-    res.json(service.get(parseId(req.params.id, '공동구매 ID')));
+  // 공구 상세: 누구나 볼 수 있다. 로그인했으면 이 공구에 대한 내 참여를 함께 돌려준다.
+  router.get('/:id', auth.optionalAuth, (req, res) => {
+    const id = parseId(req.params.id, '공동구매 ID');
+    const groupBuy = service.get(id);
+    const myParticipation = req.user ? participations.findMine(req.user, id) : null;
+    res.json({ ...groupBuy, myParticipation });
   });
 
   // 공구 개설: 설명을 뺀 모든 항목이 필수다.

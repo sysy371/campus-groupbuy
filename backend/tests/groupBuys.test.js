@@ -91,7 +91,7 @@ test('공구 상세는 로그인 없이 볼 수 있다', async (t) => {
   const res = await request('GET', `/api/group-buys/${created.body.id}`);
 
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, created.body);
+  assert.deepEqual(res.body, { ...created.body, myParticipation: null });
 });
 
 test('공구 목록은 로그인 없이 최신 개설 순으로 볼 수 있다', async (t) => {

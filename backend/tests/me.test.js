@@ -42,3 +42,35 @@ test('내 목록은 로그인해야 볼 수 있고, 아무것도 없으면 빈 �
     assert.deepEqual(empty.body, [], path);
   }
 });
+
+test('공구 상세에는 로그인한 사용자의 가장 최근 참여가 함께 나온다', async (t) => {
+  const { request, a, b, groupBuy, join, cancelParticipation } = await setupGroupBuy(t);
+  const path = `/api/group-buys/${groupBuy.id}`;
+  const first = await join(a, 1);
+
+  const joined = await request('GET', path, { token: a.token });
+  assert.equal(joined.body.myParticipation.id, first.body.participation.id);
+  assert.equal(joined.body.myParticipation.status, 'JOINED');
+
+  await cancelParticipation(a, first.body.participation.id);
+  const cancelled = await request('GET', path, { token: a.token });
+  assert.equal(cancelled.body.myParticipation.status, 'CANCELLED');
+
+  const again = await join(a, 2);
+  const rejoined = await request('GET', path, { token: a.token });
+  assert.equal(rejoined.body.myParticipation.id, again.body.participation.id);
+  assert.equal(rejoined.body.myParticipation.quantity, 2);
+
+  // 참여하지 않은 회원과 로그인하지 않은 사용자는 null
+  assert.equal((await request('GET', path, { token: b.token })).body.myParticipation, null);
+  assert.equal((await request('GET', path)).body.myParticipation, null);
+});
+
+test('공구 상세에 잘못된 토큰을 보내면 401이다 (화면이 로그아웃 처리할 수 있게)', async (t) => {
+  const { request, groupBuy } = await setupGroupBuy(t);
+
+  const res = await request('GET', `/api/group-buys/${groupBuy.id}`, { token: 'not-a-jwt' });
+
+  assert.equal(res.status, 401);
+  assert.equal(res.body.code, 'INVALID_TOKEN');
+});
