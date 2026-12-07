@@ -1,12 +1,10 @@
-import { transaction } from '../db.js';
+import { SQL_NOW, transaction } from '../db.js';
 import { badInput, conflict, forbidden, invalidState, notFound } from '../errors.js';
 
 export const GROUP_BUY_STATUSES = ['OPEN', 'CLOSED', 'FAILED', 'CANCELLED', 'COMPLETED'];
 
 // 참여 기록이 생기면 바꿀 수 없는 항목 (참여자가 보고 신청한 조건)
 const LOCKED_FIELDS = ['unitPrice', 'targetQuantity', 'maxQuantity', 'maxPerUser'];
-
-const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
 // 취소되지 않고 수량을 차지하는 참여 상태 (참여자 수 계산용)
 const ACTIVE_PARTICIPATION = "('JOINED', 'CONFIRMED', 'RECEIVED')";
@@ -53,7 +51,7 @@ export function createGroupBuyService(db) {
   const updateGroupBuy = db.prepare(`
     UPDATE group_buys
        SET title = ?, description = ?, unit_price = ?, target_quantity = ?,
-           max_quantity = ?, max_per_user = ?, updated_at = ${NOW}
+           max_quantity = ?, max_per_user = ?, updated_at = ${SQL_NOW}
      WHERE id = ?`);
   const deleteGroupBuy = db.prepare('DELETE FROM group_buys WHERE id = ?');
 

@@ -4,6 +4,9 @@ import { dirname } from 'node:path';
 
 const schemaSql = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
+/** SQL 안에서 현재 시각을 스키마 기본값과 같은 형식(UTC, 밀리초까지)으로 만든다. */
+export const SQL_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+
 /**
  * SQLite 파일을 열고 테이블을 준비한다. 파일이 없으면 새로 만든다.
  */
