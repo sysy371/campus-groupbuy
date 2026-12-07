@@ -39,6 +39,9 @@ export function createParticipationService(db, { groupBuys }) {
   const updateQuantity = db.prepare(
     `UPDATE participations SET quantity = ?, updated_at = ${SQL_NOW} WHERE id = ?`
   );
+  const updateStatus = db.prepare(
+    `UPDATE participations SET status = ?, updated_at = ${SQL_NOW} WHERE id = ?`
+  );
 
   function getGroupBuyRowOrThrow(id) {
     const row = findGroupBuy.get(id);
@@ -124,6 +127,19 @@ export function createParticipationService(db, { groupBuys }) {
           adjustReserved(groupBuy, delta);
           updateQuantity.run(quantity, participationId);
         }
+        return result(participationId);
+      });
+    },
+
+    /**
+     * 참여 취소: 참여자 본인만. 참여를 CANCELLED로 바꾸고 그 수량만큼 신청 수량을 줄인다.
+     * 기록은 지우지 않으므로 공구의 가격·수량 잠금은 그대로 유지된다. 다시 참여할 수는 있다.
+     */
+    cancel(user, participationId) {
+      return transaction(db, () => {
+        const { participation, groupBuy } = getOwnJoinedParticipation(user, participationId, '취소');
+        updateStatus.run('CANCELLED', participationId);
+        adjustReserved(groupBuy, -participation.quantity);
         return result(participationId);
       });
     }

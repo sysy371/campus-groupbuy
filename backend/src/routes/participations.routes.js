@@ -26,5 +26,13 @@ export function participationsRouter({ service, auth }) {
     res.json(service.changeQuantity(req.user, participationId, quantity));
   });
 
+  // 참여 취소: 본문 없음 — 참여자 본인만
+  router.post('/participations/:id/cancel', auth.requireAuth, (req, res) => {
+    const participationId = parseId(req.params.id, '참여 ID');
+    readBody(req.body, [], { allowEmpty: true });
+
+    res.json(service.cancel(req.user, participationId));
+  });
+
   return router;
 }

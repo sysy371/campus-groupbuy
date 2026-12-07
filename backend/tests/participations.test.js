@@ -229,3 +229,83 @@ test('수량 변경 입력 오류는 400, 없는 참여는 404, 진행 중이 �
   assert.equal(cancelled.body.code, 'INVALID_STATE');
   assertReservedInvariant(db);
 });
+
+// ── 참여 취소 ─────────────────────────────────────────
+
+const cancelParticipation = (request, user, participationId) =>
+  request('POST', `/api/participations/${participationId}/cancel`, { token: user.token });
+
+test('참여자는 참여를 취소할 수 있고, 신청 수량이 그만큼 줄어든다', async (t) => {
+  const { db, request, a, b, join } = await setup(t);
+  const joined = await join(a, 2);
+  await join(b, 1);
+
+  const res = await cancelParticipation(request, a, joined.body.participation.id);
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.participation.status, 'CANCELLED');
+  assert.equal(res.body.groupBuy.reservedQuantity, 1);
+  assert.equal(res.body.groupBuy.participantCount, 1);
+  assertReservedInvariant(db);
+});
+
+test('같은 참여를 두 번 취소하면 두 번째는 409이고 수량은 한 번만 줄어든다', async (t) => {
+  const { db, request, a, join, readGroupBuy } = await setup(t);
+  const joined = await join(a, 2);
+  const id = joined.body.participation.id;
+
+  const first = await cancelParticipation(request, a, id);
+  const second = await cancelParticipation(request, a, id);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 409);
+  assert.equal(second.body.code, 'INVALID_STATE');
+  assert.equal(readGroupBuy().reserved_quantity, 0);
+  assertReservedInvariant(db);
+});
+
+test('다른 사람의 참여는 취소할 수 없다 (개설자 포함)', async (t) => {
+  const { db, request, owner, a, b, join } = await setup(t);
+  const joined = await join(a, 1);
+  const id = joined.body.participation.id;
+
+  for (const user of [b, owner]) {
+    const res = await cancelParticipation(request, user, id);
+    assert.equal(res.status, 403, user.username);
+    assert.equal(res.body.code, 'FORBIDDEN', user.username);
+  }
+  assert.equal(db.prepare('SELECT status FROM participations WHERE id = ?').get(id).status, 'JOINED');
+
+  const anonymous = await request('POST', `/api/participations/${id}/cancel`);
+  assert.equal(anonymous.status, 401);
+});
+
+test('취소한 뒤 다시 참여할 수 있고, 모두 취소해도 가격·수량 잠금은 유지된다', async (t) => {
+  const { db, request, a, groupBuy, join, countParticipations } = await setup(t);
+  const first = await join(a, 1);
+  await cancelParticipation(request, a, first.body.participation.id);
+
+  const detail = await request('GET', `/api/group-buys/${groupBuy.id}`);
+  assert.equal(detail.body.reservedQuantity, 0);
+  assert.equal(detail.body.fieldsLocked, true);
+
+  const again = await join(a, 2);
+  assert.equal(again.status, 201);
+  assert.notEqual(again.body.participation.id, first.body.participation.id);
+  assert.equal(again.body.groupBuy.reservedQuantity, 2);
+  assert.equal(countParticipations(), 2);
+  assertReservedInvariant(db);
+});
+
+test('취소 요청에 본문 필드를 보내면 400이다', async (t) => {
+  const { request, a, join } = await setup(t);
+  const joined = await join(a, 1);
+
+  const res = await request('POST', `/api/participations/${joined.body.participation.id}/cancel`, {
+    token: a.token,
+    body: { status: 'CANCELLED' }
+  });
+
+  assert.equal(res.status, 400);
+  assert.equal(res.body.code, 'BAD_INPUT');
+});
