@@ -1,5 +1,7 @@
 import { badInput, notFound } from '../errors.js';
 
+export const GROUP_BUY_STATUSES = ['OPEN', 'CLOSED', 'FAILED', 'CANCELLED', 'COMPLETED'];
+
 // 취소되지 않고 수량을 차지하는 참여 상태 (참여자 수 계산용)
 const ACTIVE_PARTICIPATION = "('JOINED', 'CONFIRMED', 'RECEIVED')";
 
@@ -37,6 +39,8 @@ export function createGroupBuyService(db) {
       JOIN users u ON u.id = g.owner_id`;
 
   const findById = db.prepare(`${selectWithSummary} WHERE g.id = ?`);
+  const listAll = db.prepare(`${selectWithSummary} ORDER BY g.id DESC`);
+  const listByStatus = db.prepare(`${selectWithSummary} WHERE g.status = ? ORDER BY g.id DESC`);
   const insertGroupBuy = db.prepare(`
     INSERT INTO group_buys (owner_id, title, description, unit_price, target_quantity, max_quantity, max_per_user)
     VALUES (?, ?, ?, ?, ?, ?, ?)`);
@@ -54,6 +58,12 @@ export function createGroupBuyService(db) {
   }
 
   return {
+    /** 공구 목록: 최신 개설 순. status를 주면 그 상태만 보여 준다. */
+    list({ status } = {}) {
+      const rows = status ? listByStatus.all(status) : listAll.all();
+      return rows.map(toGroupBuyResponse);
+    },
+
     get(id) {
       return toGroupBuyResponse(getRowOrThrow(id));
     },

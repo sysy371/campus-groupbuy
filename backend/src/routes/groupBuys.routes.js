@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { readBody, parseId, stringField, intField } from '../validate.js';
+import { badInput } from '../errors.js';
+import { GROUP_BUY_STATUSES } from '../services/groupBuys.service.js';
 
 // 공구 입력 항목별 규칙. 개설과 수정이 같은 규칙을 쓴다.
 const FIELD_RULES = {
@@ -21,6 +23,15 @@ function readField(body, field, required) {
 
 export function groupBuysRouter({ service, auth }) {
   const router = Router();
+
+  // 공구 목록: 누구나 볼 수 있다. ?status=OPEN 처럼 상태로 거를 수 있다.
+  router.get('/', (req, res) => {
+    const { status } = req.query;
+    if (status !== undefined && !GROUP_BUY_STATUSES.includes(status)) {
+      throw badInput(`상태: ${GROUP_BUY_STATUSES.join(', ')} 중 하나여야 합니다.`);
+    }
+    res.json(service.list({ status }));
+  });
 
   // 공구 상세: 누구나 볼 수 있다.
   router.get('/:id', (req, res) => {

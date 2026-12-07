@@ -94,6 +94,44 @@ test('공구 상세는 로그인 없이 볼 수 있다', async (t) => {
   assert.deepEqual(res.body, created.body);
 });
 
+test('공구 목록은 로그인 없이 최신 개설 순으로 볼 수 있다', async (t) => {
+  const { request, createUser } = await startTestServer(t);
+
+  const empty = await request('GET', '/api/group-buys');
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.body, []);
+
+  const owner = await createUser('owner01');
+  for (const title of ['첫 공구', '둘째 공구', '셋째 공구']) {
+    await request('POST', '/api/group-buys', { token: owner.token, body: { ...validInput(), title } });
+  }
+
+  const res = await request('GET', '/api/group-buys');
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.map((g) => g.title), ['셋째 공구', '둘째 공구', '첫 공구']);
+});
+
+test('공구 목록은 status로 거를 수 있고, 모르는 상태는 400이다', async (t) => {
+  const { db, request, createUser } = await startTestServer(t);
+  const owner = await createUser('owner01');
+  const open = await request('POST', '/api/group-buys', { token: owner.token, body: { ...validInput(), title: '진행 중' } });
+  const cancelled = await request('POST', '/api/group-buys', { token: owner.token, body: { ...validInput(), title: '취소됨' } });
+  // 취소 API는 아직 없으므로 DB에서 상태만 바꿔 둔다.
+  db.prepare("UPDATE group_buys SET status = 'CANCELLED' WHERE id = ?").run(cancelled.body.id);
+
+  const openList = await request('GET', '/api/group-buys?status=OPEN');
+  assert.deepEqual(openList.body.map((g) => g.id), [open.body.id]);
+
+  const cancelledList = await request('GET', '/api/group-buys?status=CANCELLED');
+  assert.deepEqual(cancelledList.body.map((g) => g.id), [cancelled.body.id]);
+
+  for (const query of ['status=open', 'status=DONE', 'status=OPEN&status=CLOSED', 'status=']) {
+    const res = await request('GET', `/api/group-buys?${query}`);
+    assert.equal(res.status, 400, query);
+    assert.equal(res.body.code, 'BAD_INPUT', query);
+  }
+});
+
 test('없는 공구는 404, 형식이 틀린 ID는 400이다', async (t) => {
   const { request } = await startTestServer(t);
 
