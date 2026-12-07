@@ -6,9 +6,6 @@ export const GROUP_BUY_STATUSES = ['OPEN', 'CLOSED', 'FAILED', 'CANCELLED', 'COM
 // 참여 기록이 생기면 바꿀 수 없는 항목 (참여자가 보고 신청한 조건)
 const LOCKED_FIELDS = ['unitPrice', 'targetQuantity', 'maxQuantity', 'maxPerUser'];
 
-// 취소되지 않고 수량을 차지하는 참여 상태 (참여자 수 계산용)
-const ACTIVE_PARTICIPATION = "('JOINED', 'CONFIRMED', 'RECEIVED')";
-
 /** DB 행을 API 응답 형식으로 바꾼다. */
 export function toGroupBuyResponse(row) {
   return {
@@ -33,11 +30,13 @@ export function toGroupBuyResponse(row) {
 }
 
 export function createGroupBuyService(db) {
+  // 참여자 수는 신청 수량(reserved_quantity)과 같은 기준으로, 본인이 취소한 참여만 뺀다.
+  // 무산·개설 취소로 VOIDED가 된 참여도 세어서, 끝난 공구에도 마지막 참여 현황이 남게 한다.
   const selectWithSummary = `
     SELECT g.*,
            u.name AS owner_name,
            (SELECT COUNT(*) FROM participations p
-             WHERE p.group_buy_id = g.id AND p.status IN ${ACTIVE_PARTICIPATION}) AS participant_count,
+             WHERE p.group_buy_id = g.id AND p.status <> 'CANCELLED') AS participant_count,
            EXISTS (SELECT 1 FROM participations p WHERE p.group_buy_id = g.id) AS has_records
       FROM group_buys g
       JOIN users u ON u.id = g.owner_id`;

@@ -132,6 +132,27 @@ test('공구 목록은 status로 거를 수 있고, 모르는 상태는 400이�
   }
 });
 
+test('참여자 수는 신청 수량과 같은 기준으로, 본인이 취소한 참여만 빼고 센다', async (t) => {
+  const { db, request, createUser } = await startTestServer(t);
+  const owner = await createUser('owner01');
+  const [a, b, c] = [await createUser('member_a'), await createUser('member_b'), await createUser('member_c')];
+  const created = await request('POST', '/api/group-buys', { token: owner.token, body: validInput() });
+  const id = created.body.id;
+
+  // 무산된 공구: a(1개)·b(2개)는 VOIDED, c는 무산 전에 직접 취소했다.
+  const insert = db.prepare('INSERT INTO participations (group_buy_id, user_id, quantity, status) VALUES (?, ?, ?, ?)');
+  insert.run(id, a.id, 1, 'VOIDED');
+  insert.run(id, b.id, 2, 'VOIDED');
+  insert.run(id, c.id, 1, 'CANCELLED');
+  db.prepare("UPDATE group_buys SET status = 'FAILED', reserved_quantity = 3 WHERE id = ?").run(id);
+
+  const res = await request('GET', `/api/group-buys/${id}`);
+
+  assert.equal(res.body.status, 'FAILED');
+  assert.equal(res.body.reservedQuantity, 3);
+  assert.equal(res.body.participantCount, 2);
+});
+
 test('없는 공구는 404, 형식이 틀린 ID는 400이다', async (t) => {
   const { request } = await startTestServer(t);
 
