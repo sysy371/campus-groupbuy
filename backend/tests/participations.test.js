@@ -146,3 +146,86 @@ test('모집 중(OPEN)이 아닌 공구에는 참여할 수 없다', async (t) =
   assert.equal(res.body.code, 'INVALID_STATE');
   assert.equal(countParticipations(), 0);
 });
+
+// ── 수량 변경 ─────────────────────────────────────────
+
+const changeQuantity = (request, user, participationId, quantity) =>
+  request('PATCH', `/api/participations/${participationId}`, { token: user.token, body: { quantity } });
+
+test('참여자는 수량을 늘리거나 줄일 수 있고, 신청 수량이 같이 바뀐다', async (t) => {
+  const { db, request, a, b, join, readGroupBuy } = await setup(t);
+  const joined = await join(a, 1);
+  await join(b, 1);
+  const id = joined.body.participation.id;
+
+  const up = await changeQuantity(request, a, id, 2);
+  assert.equal(up.status, 200);
+  assert.equal(up.body.participation.quantity, 2);
+  assert.equal(up.body.groupBuy.reservedQuantity, 3);
+
+  const down = await changeQuantity(request, a, id, 1);
+  assert.equal(down.status, 200);
+  assert.equal(down.body.participation.quantity, 1);
+  assert.equal(readGroupBuy().reserved_quantity, 2);
+
+  const same = await changeQuantity(request, a, id, 1);
+  assert.equal(same.status, 200);
+  assert.equal(readGroupBuy().reserved_quantity, 2);
+  assertReservedInvariant(db);
+});
+
+test('다른 사람의 참여는 수량을 바꿀 수 없다 (개설자 포함)', async (t) => {
+  const { db, request, owner, a, b, join } = await setup(t);
+  const joined = await join(a, 1);
+  const id = joined.body.participation.id;
+
+  for (const user of [b, owner]) {
+    const res = await changeQuantity(request, user, id, 2);
+    assert.equal(res.status, 403, user.username);
+    assert.equal(res.body.code, 'FORBIDDEN', user.username);
+  }
+  assert.equal(db.prepare('SELECT quantity FROM participations WHERE id = ?').get(id).quantity, 1);
+});
+
+test('수량 변경도 1인 최대와 남은 수량을 넘을 수 없다', async (t) => {
+  const { db, request, owner, a, b, join } = await setup(t);
+  // 최대 4개, 1인 최대 3개인 공구에 a 1개, b 2개 → 남은 수량 1개
+  const other = await request('POST', '/api/group-buys', {
+    token: owner.token,
+    body: { ...groupBuyInput, targetQuantity: 2, maxQuantity: 4, maxPerUser: 3 }
+  });
+  const joined = await join(a, 1, other.body.id);
+  await join(b, 2, other.body.id);
+  const id = joined.body.participation.id;
+
+  const overLimit = await changeQuantity(request, a, id, 4);
+  assert.equal(overLimit.status, 409);
+  assert.equal(overLimit.body.code, 'PER_USER_LIMIT_EXCEEDED');
+
+  const overStock = await changeQuantity(request, a, id, 3); // 2개를 늘려야 하지만 1개만 남음
+  assert.equal(overStock.status, 409);
+  assert.equal(overStock.body.code, 'NOT_ENOUGH_STOCK');
+
+  assert.equal(db.prepare('SELECT quantity FROM participations WHERE id = ?').get(id).quantity, 1);
+  assertReservedInvariant(db);
+});
+
+test('수량 변경 입력 오류는 400, 없는 참여는 404, 진행 중이 아닌 참여는 409다', async (t) => {
+  const { db, request, a, join } = await setup(t);
+  const joined = await join(a, 1);
+  const id = joined.body.participation.id;
+
+  for (const body of [{}, { quantity: 0 }, { quantity: '2' }, { quantity: 2, status: 'JOINED' }]) {
+    const res = await request('PATCH', `/api/participations/${id}`, { token: a.token, body });
+    assert.equal(res.status, 400, JSON.stringify(body));
+  }
+  assert.equal((await changeQuantity(request, a, 'abc', 1)).status, 400);
+  assert.equal((await changeQuantity(request, a, 999, 1)).status, 404);
+
+  db.prepare("UPDATE participations SET status = 'CANCELLED' WHERE id = ?").run(id);
+  db.prepare('UPDATE group_buys SET reserved_quantity = 0').run();
+  const cancelled = await changeQuantity(request, a, id, 2);
+  assert.equal(cancelled.status, 409);
+  assert.equal(cancelled.body.code, 'INVALID_STATE');
+  assertReservedInvariant(db);
+});

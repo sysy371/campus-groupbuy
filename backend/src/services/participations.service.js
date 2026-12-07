@@ -1,5 +1,5 @@
 import { SQL_NOW, transaction } from '../db.js';
-import { AppError, conflict, invalidState, notFound } from '../errors.js';
+import { AppError, conflict, forbidden, invalidState, notFound } from '../errors.js';
 
 /** 참여 행(+ 참여자 이름)을 API 응답 형식으로 바꾼다. */
 export function toParticipationResponse(row) {
@@ -31,16 +31,39 @@ export function createParticipationService(db, { groupBuys }) {
   const insertParticipation = db.prepare(
     'INSERT INTO participations (group_buy_id, user_id, quantity) VALUES (?, ?, ?)'
   );
-  // 신청 수량은 이 조건부 UPDATE로만 늘린다. 최대 수량을 넘게 되면 한 행도 바뀌지 않는다.
-  const reserveQuantity = db.prepare(`
+  // 신청 수량은 이 조건부 UPDATE로만 바꾼다. 최대 수량을 넘게 되면 한 행도 바뀌지 않는다.
+  const adjustReservedQuantity = db.prepare(`
     UPDATE group_buys
        SET reserved_quantity = reserved_quantity + ?, updated_at = ${SQL_NOW}
      WHERE id = ? AND status = 'OPEN' AND reserved_quantity + ? <= max_quantity`);
+  const updateQuantity = db.prepare(
+    `UPDATE participations SET quantity = ?, updated_at = ${SQL_NOW} WHERE id = ?`
+  );
 
   function getGroupBuyRowOrThrow(id) {
     const row = findGroupBuy.get(id);
     if (!row) throw notFound('공동구매를 찾을 수 없습니다.');
     return row;
+  }
+
+  function getParticipationRowOrThrow(id) {
+    const row = findParticipation.get(id);
+    if (!row) throw notFound('참여를 찾을 수 없습니다.');
+    return row;
+  }
+
+  /**
+   * 참여자 본인이 바꿀 수 있는 참여인지 확인하고, 그 참여의 공구를 돌려준다.
+   * 공구가 OPEN이고 참여가 JOINED일 때만 수량 변경·취소를 허용한다.
+   */
+  function getOwnJoinedParticipation(user, participationId, action) {
+    const participation = getParticipationRowOrThrow(participationId);
+    if (participation.user_id !== user.id) throw forbidden(`본인의 참여만 ${action}할 수 있습니다.`);
+    const groupBuy = findGroupBuy.get(participation.group_buy_id);
+    if (participation.status !== 'JOINED' || groupBuy.status !== 'OPEN') {
+      throw invalidState(`모집 중인 공구의 진행 중인 참여만 ${action}할 수 있습니다.`);
+    }
+    return { participation, groupBuy };
   }
 
   function assertPerUserLimit(groupBuy, quantity) {
@@ -49,9 +72,9 @@ export function createParticipationService(db, { groupBuys }) {
     }
   }
 
-  /** 신청 수량을 delta만큼 바꾼다. 남은 수량이 부족하면 409 NOT_ENOUGH_STOCK. */
-  function reserve(groupBuy, delta) {
-    const result = reserveQuantity.run(delta, groupBuy.id, delta);
+  /** 신청 수량을 delta만큼 바꾼다 (음수면 줄인다). 남은 수량이 부족하면 409 NOT_ENOUGH_STOCK. */
+  function adjustReserved(groupBuy, delta) {
+    const result = adjustReservedQuantity.run(delta, groupBuy.id, delta);
     if (result.changes === 0) {
       const remaining = groupBuy.max_quantity - groupBuy.reserved_quantity;
       throw conflict('NOT_ENOUGH_STOCK', `남은 수량이 부족합니다. (남은 수량 ${remaining}개)`);
@@ -81,9 +104,27 @@ export function createParticipationService(db, { groupBuys }) {
         }
         assertPerUserLimit(groupBuy, quantity);
 
-        reserve(groupBuy, quantity);
+        adjustReserved(groupBuy, quantity);
         const inserted = insertParticipation.run(groupBuyId, user.id, quantity);
         return result(Number(inserted.lastInsertRowid));
+      });
+    },
+
+    /**
+     * 수량 변경: 참여자 본인만. 늘린 만큼 남은 수량이 있어야 하고, 1인 최대를 넘을 수 없다.
+     * 같은 수량이면 아무것도 바꾸지 않는다.
+     */
+    changeQuantity(user, participationId, quantity) {
+      return transaction(db, () => {
+        const { participation, groupBuy } = getOwnJoinedParticipation(user, participationId, '수량 변경');
+        assertPerUserLimit(groupBuy, quantity);
+
+        const delta = quantity - participation.quantity;
+        if (delta !== 0) {
+          adjustReserved(groupBuy, delta);
+          updateQuantity.run(quantity, participationId);
+        }
+        return result(participationId);
       });
     }
   };

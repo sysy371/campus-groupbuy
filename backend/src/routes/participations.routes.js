@@ -17,5 +17,14 @@ export function participationsRouter({ service, auth }) {
     res.status(201).location(`/api/participations/${joined.participation.id}`).json(joined);
   });
 
+  // 수량 변경: { quantity } — 참여자 본인만
+  router.patch('/participations/:id', auth.requireAuth, (req, res) => {
+    const participationId = parseId(req.params.id, '참여 ID');
+    const body = readBody(req.body, ['quantity']);
+    const quantity = intField(body, 'quantity', QUANTITY_RULE);
+
+    res.json(service.changeQuantity(req.user, participationId, quantity));
+  });
+
   return router;
 }
