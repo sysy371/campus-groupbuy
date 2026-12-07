@@ -6,22 +6,40 @@ import { randomBytes } from 'node:crypto';
 import { openDb } from '../src/db.js';
 import { createApp } from '../src/app.js';
 
-/**
- * 127.0.0.1의 빈 포트에서 서버를 시작한다.
- * 개발 PC(Windows)에서 테스트 파일 여러 개가 동시에 포트를 잡으면, 우리 코드와 상관없이
- * listen EFAULT가 잠깐씩 몰아서 난다 (node:http만으로도 재현됨). 이 오류일 때만
- * 조금씩 더 기다렸다가 다시 시도하고, 다른 오류는 그대로 던진다.
- * (Express 5는 listen 실패를 콜백의 error 인자로 넘긴다.)
+/*
+ * 개발 PC(Windows)에서는 테스트 파일 여러 개가 동시에 소켓을 쓰면, 우리 코드와 상관없이
+ * listen·connect가 EFAULT로 잠깐씩 실패한다 (node:http만 쓴 스크립트로도 재현됨).
+ * 아래 두 함수는 이 오류일 때만 조금씩 더 기다렸다가 다시 시도하고, 다른 오류는 그대로 던진다.
  */
-async function listenOnFreePort(app, attempts = 10) {
+const RETRY_ATTEMPTS = 10;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** 127.0.0.1의 빈 포트에서 서버를 시작한다. (Express 5는 listen 실패를 콜백의 error 인자로 넘긴다.) */
+async function listenOnFreePort(app) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await new Promise((resolve, reject) => {
         const server = app.listen(0, '127.0.0.1', (error) => (error ? reject(error) : resolve(server)));
       });
     } catch (error) {
-      if (error.code !== 'EFAULT' || attempt >= attempts) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 20 * attempt));
+      if (error.code !== 'EFAULT' || attempt >= RETRY_ATTEMPTS) throw error;
+      await wait(20 * attempt);
+    }
+  }
+}
+
+/**
+ * fetch로 요청을 보낸다. 접속(connect) 단계에서 실패하면 요청이 서버에 전달되지 않은 것이므로
+ * 다시 보내도 같은 요청이 두 번 처리되지 않는다. 그래서 connect EFAULT만 다시 시도한다.
+ */
+async function fetchWithRetry(url, options) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, options);
+    } catch (error) {
+      const connectFailed = error.cause?.code === 'EFAULT' && error.cause?.syscall === 'connect';
+      if (!connectFailed || attempt >= RETRY_ATTEMPTS) throw error;
+      await wait(20 * attempt);
     }
   }
 }
@@ -59,7 +77,7 @@ export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
     else if (body !== undefined) payload = JSON.stringify(body);
     if (payload !== undefined) headers['Content-Type'] = 'application/json';
 
-    const response = await fetch(baseUrl + path, { method, headers, body: payload });
+    const response = await fetchWithRetry(baseUrl + path, { method, headers, body: payload });
     const text = await response.text();
     return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null };
   }
