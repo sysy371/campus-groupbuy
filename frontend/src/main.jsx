@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { AuthProvider } from './auth.jsx';
 import App from './App.jsx';
+// Pretendard 웹폰트 (SIL OFL 1.1, assets/fonts/pretendard/LICENSE.txt). 외부 CDN 없이 빌드에 포함해
+// 어느 PC·서버에서든 같은 글꼴로 보이게 한다. 화면에 쓰인 글자가 든 조각 파일만 내려받는다.
+import './assets/fonts/pretendard/pretendardvariable-dynamic-subset.css';
 import './styles.css';
 
 // useTransitions={false}: 주소 변경을 로그인 상태 변경과 같은 순서로 바로 반영한다.
