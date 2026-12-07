@@ -6,6 +6,7 @@ import { GroupBuyStatusBadge, ParticipationStatusBadge } from '../components/Sta
 import GroupBuyCard from '../components/GroupBuyCard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import campusBag from '../assets/images/campus-bag.svg';
+import PageTitle from '../components/PageTitle.jsx';
 
 const TABS = [
   ['joined', '내 참여'],
@@ -19,6 +20,7 @@ export default function MyPage() {
 
   return (
     <section>
+      <PageTitle>내 공구함</PageTitle>
       <div className="page-head">
         <div>
           <h1>내 공구함</h1>

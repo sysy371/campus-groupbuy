@@ -9,6 +9,7 @@ import stepOpen from '../assets/images/step-open.svg';
 import stepJoin from '../assets/images/step-join.svg';
 import stepClose from '../assets/images/step-close.svg';
 import stepPickup from '../assets/images/step-pickup.svg';
+import PageTitle from '../components/PageTitle.jsx';
 
 const STEPS = [
   ['01', '모집', stepOpen, '로그인한 학생이 공구를 엽니다. 개당 가격, 목표 수량, 최대 수량, 1인 최대 수량을 정합니다.'],
@@ -36,6 +37,7 @@ export default function GroupBuyListPage() {
 
   return (
     <section>
+      <PageTitle />
       <div className="hero-banner">
         <div className="hero-copy">
           <h1>공동구매</h1>

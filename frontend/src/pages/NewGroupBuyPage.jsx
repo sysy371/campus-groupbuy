@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { api } from '../api.js';
 import { useSubmit } from '../hooks.js';
 import GroupBuyForm from '../components/GroupBuyForm.jsx';
+import PageTitle from '../components/PageTitle.jsx';
 
 const EMPTY = { title: '', description: '', unitPrice: '', targetQuantity: '', maxQuantity: '', maxPerUser: '' };
 
@@ -17,6 +18,7 @@ export default function NewGroupBuyPage() {
 
   return (
     <section className="card form-wide">
+      <PageTitle>공구 열기</PageTitle>
       <div className="form-head">
         <h1>공구 열기</h1>
       </div>

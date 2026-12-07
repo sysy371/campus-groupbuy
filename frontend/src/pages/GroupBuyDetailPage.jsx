@@ -7,6 +7,7 @@ import { GroupBuyStatusBadge } from '../components/StatusBadge.jsx';
 import QuantityProgress from '../components/QuantityProgress.jsx';
 import ParticipationPanel from '../components/ParticipationPanel.jsx';
 import OwnerPanel from '../components/OwnerPanel.jsx';
+import PageTitle from '../components/PageTitle.jsx';
 
 /**
  * 공구 상세. 누구나 볼 수 있고, 로그인하면 서버가 내 참여(myParticipation)를 함께 보내 준다.
@@ -57,6 +58,7 @@ export default function GroupBuyDetailPage() {
 
   return (
     <section className="stack">
+      <PageTitle>{groupBuy.title}</PageTitle>
       <Link to="/" className="back-link">← 공구 목록</Link>
 
       {isOwner ? (

@@ -4,6 +4,7 @@ import { useAuth } from '../auth.jsx';
 import { useSubmit } from '../hooks.js';
 import { ErrorMessage } from '../components/Message.jsx';
 import campusTicket from '../assets/images/campus-ticket.svg';
+import PageTitle from '../components/PageTitle.jsx';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -25,6 +26,7 @@ export default function LoginPage() {
 
   return (
     <section className="card form-narrow">
+      <PageTitle>로그인</PageTitle>
       <div className="form-head form-head-auth">
         <img src={campusTicket} alt="" className="auth-illustration" width="160" height="92" />
         <h1>로그인</h1>

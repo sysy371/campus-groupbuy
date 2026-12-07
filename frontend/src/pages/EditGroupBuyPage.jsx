@@ -4,6 +4,7 @@ import { useAuth } from '../auth.jsx';
 import { useApiData, useSubmit } from '../hooks.js';
 import { ErrorMessage } from '../components/Message.jsx';
 import GroupBuyForm from '../components/GroupBuyForm.jsx';
+import PageTitle from '../components/PageTitle.jsx';
 
 /**
  * 공구 수정. 개설자만, 모집 중일 때만 수정할 수 있다.
@@ -42,6 +43,7 @@ export default function EditGroupBuyPage() {
 
   return (
     <section className="stack">
+      <PageTitle>공구 수정</PageTitle>
       {back}
       <div className="card form-wide">
         <div className="form-head">

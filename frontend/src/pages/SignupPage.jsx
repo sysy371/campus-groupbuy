@@ -4,6 +4,7 @@ import { useAuth } from '../auth.jsx';
 import { useSubmit } from '../hooks.js';
 import { ErrorMessage } from '../components/Message.jsx';
 import campusTicket from '../assets/images/campus-ticket.svg';
+import PageTitle from '../components/PageTitle.jsx';
 
 /**
  * 회원가입 후 바로 로그인한다.
@@ -26,6 +27,7 @@ export default function SignupPage() {
 
   return (
     <section className="card form-narrow">
+      <PageTitle>회원가입</PageTitle>
       <div className="form-head form-head-auth">
         <img src={campusTicket} alt="" className="auth-illustration" width="160" height="92" />
         <h1>회원가입</h1>
