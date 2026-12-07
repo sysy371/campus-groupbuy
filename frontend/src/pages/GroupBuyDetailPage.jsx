@@ -50,7 +50,12 @@ export default function GroupBuyDetailPage() {
       </article>
 
       {isOwner
-        ? <div className="card"><p className="panel-text">내가 연 공구입니다.</p></div>
+        ? (
+          <div className="card stack">
+            <p className="panel-text">내가 연 공구입니다.</p>
+            {groupBuy.status === 'OPEN' && <Link to={`/group-buys/${groupBuy.id}/edit`} className="button button-ghost">공구 수정</Link>}
+          </div>
+        )
         : <ParticipationPanel groupBuy={groupBuy} onChanged={reload} />}
     </section>
   );

@@ -146,3 +146,8 @@ a { color: var(--primary); }
 .panel-text { margin: 0; }
 .inline-input { display: flex; align-items: center; gap: 12px; }
 .inline-input input { max-width: 120px; }
+
+/* ── 개설·수정 폼 ───────────────────────────────────── */
+
+.form-wide { max-width: 720px; }
+.field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
