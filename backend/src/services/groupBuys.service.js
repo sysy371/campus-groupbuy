@@ -45,6 +45,7 @@ export function createGroupBuyService(db) {
   const findById = db.prepare(`${selectWithSummary} WHERE g.id = ?`);
   const listAll = db.prepare(`${selectWithSummary} ORDER BY g.id DESC`);
   const listByStatus = db.prepare(`${selectWithSummary} WHERE g.status = ? ORDER BY g.id DESC`);
+  const listByOwner = db.prepare(`${selectWithSummary} WHERE g.owner_id = ? ORDER BY g.id DESC`);
   const insertGroupBuy = db.prepare(`
     INSERT INTO group_buys (owner_id, title, description, unit_price, target_quantity, max_quantity, max_per_user)
     VALUES (?, ?, ?, ?, ?, ?, ?)`);
@@ -77,6 +78,11 @@ export function createGroupBuyService(db) {
     list({ status } = {}) {
       const rows = status ? listByStatus.all(status) : listAll.all();
       return rows.map(toGroupBuyResponse);
+    },
+
+    /** 내가 연 공구: 상태와 상관없이 최신 개설 순. */
+    listOwnedBy(user) {
+      return listByOwner.all(user.id).map(toGroupBuyResponse);
     },
 
     get(id) {

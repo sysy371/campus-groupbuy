@@ -32,6 +32,12 @@ export function createParticipationService(db, { groupBuys }) {
       JOIN users u ON u.id = p.user_id
      WHERE p.group_buy_id = ?
      ORDER BY p.id`);
+  const listByUser = db.prepare(`
+    SELECT p.*, u.name AS user_name
+      FROM participations p
+      JOIN users u ON u.id = p.user_id
+     WHERE p.user_id = ?
+     ORDER BY p.id DESC`);
   const findJoined = db.prepare(
     "SELECT id FROM participations WHERE group_buy_id = ? AND user_id = ? AND status = 'JOINED'"
   );
@@ -122,6 +128,14 @@ export function createParticipationService(db, { groupBuys }) {
       const groupBuy = getGroupBuyRowOrThrow(groupBuyId);
       if (groupBuy.owner_id !== user.id) throw forbidden('본인이 개설한 공구의 참여자만 볼 수 있습니다.');
       return listByGroupBuy.all(groupBuyId).map(toParticipationResponse);
+    },
+
+    /** 내 참여: 취소한 참여까지 최신 순으로, 각 참여의 공구 정보와 함께 돌려준다. */
+    listMine(user) {
+      return listByUser.all(user.id).map((row) => ({
+        participation: toParticipationResponse(row),
+        groupBuy: groupBuys.get(row.group_buy_id)
+      }));
     },
 
     /**

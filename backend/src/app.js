@@ -1,11 +1,12 @@
 import express from 'express';
 import { errorHandler, notFound } from './errors.js';
 import { createAuthMiddleware } from './auth/middleware.js';
-import { authRouter } from './routes/auth.routes.js';
-import { groupBuysRouter } from './routes/groupBuys.routes.js';
 import { createGroupBuyService } from './services/groupBuys.service.js';
-import { participationsRouter } from './routes/participations.routes.js';
 import { createParticipationService } from './services/participations.service.js';
+import { authRouter } from './routes/auth.routes.js';
+import { meRouter } from './routes/me.routes.js';
+import { groupBuysRouter } from './routes/groupBuys.routes.js';
+import { participationsRouter } from './routes/participations.routes.js';
 
 /**
  * Express 앱을 만든다.
@@ -18,7 +19,10 @@ export function createApp({ db, jwtSecret, jwtTtlSeconds = 3600 }) {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
 
+  // 업무 규칙(서비스)과 인증 미들웨어
   const auth = createAuthMiddleware({ db, secret: jwtSecret });
+  const groupBuys = createGroupBuyService(db);
+  const participations = createParticipationService(db, { groupBuys });
 
   app.get('/api/health', (req, res) => {
     db.prepare('SELECT 1').get(); // DB 연결까지 확인한다.
@@ -26,16 +30,8 @@ export function createApp({ db, jwtSecret, jwtTtlSeconds = 3600 }) {
   });
 
   app.use('/api/auth', authRouter({ db, jwtSecret, jwtTtlSeconds }));
-
-  // 내 정보: 토큰으로 확인한 사용자의 공개 정보만 돌려준다.
-  app.get('/api/me', auth.requireAuth, (req, res) => {
-    res.json(req.user);
-  });
-
-  const groupBuys = createGroupBuyService(db);
+  app.use('/api/me', meRouter({ groupBuys, participations, auth }));
   app.use('/api/group-buys', groupBuysRouter({ service: groupBuys, auth }));
-
-  const participations = createParticipationService(db, { groupBuys });
   app.use('/api', participationsRouter({ service: participations, auth }));
 
   // 위에서 처리하지 않은 /api 요청은 JSON 404로 응답한다.
