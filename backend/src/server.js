@@ -1,9 +1,18 @@
 import { loadConfig } from './config.js';
 import { openDb } from './db.js';
 import { createApp } from './app.js';
+import { seedDemoData } from './seed.js';
 
 const config = loadConfig();
 const db = openDb(config.dbPath);
+
+// DEMO_PASSWORD가 있으면 빈 DB에 시연 계정과 공구를 넣는다. 회원이 이미 있으면 건너뛴다.
+if (config.demoPassword) {
+  const seeded = await seedDemoData(db, { password: config.demoPassword });
+  console.log(seeded
+    ? `시연 데이터를 넣었습니다: 계정 ${seeded.usernames.join(', ')} (비밀번호는 DEMO_PASSWORD), 공구 ${seeded.groupBuyCount}건`
+    : '회원이 이미 있어 시연 데이터를 넣지 않았습니다.');
+}
 const app = createApp({
   db,
   jwtSecret: config.jwtSecret,

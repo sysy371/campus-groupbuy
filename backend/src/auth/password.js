@@ -4,6 +4,10 @@ import { promisify } from 'node:util';
 const scrypt = promisify(scryptCallback);
 const KEY_LENGTH = 64;
 
+/** 비밀번호 규칙: 8~64자, 영문과 숫자를 모두 포함. 회원가입과 시연 계정(DEMO_PASSWORD)이 같은 규칙을 쓴다. */
+export const PASSWORD_LENGTH = { min: 8, max: 64 };
+export const hasLetterAndDigit = (password) => /[A-Za-z]/.test(password) && /\d/.test(password);
+
 /**
  * 비밀번호를 해시한다. 사용자마다 다른 무작위 salt를 쓰기 때문에
  * 같은 비밀번호라도 저장되는 해시 값이 다르다.

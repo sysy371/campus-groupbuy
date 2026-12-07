@@ -48,6 +48,8 @@ npm start
 | `DB_PATH` | `backend/data/app.sqlite` | SQLite 파일 경로 |
 | `JWT_SECRET` | (자동 생성) | JWT 서명 키, 32자 이상. 지정하지 않으면 DB 폴더의 `jwt-secret` 파일을 만들어 사용 |
 | `JWT_TTL_SECONDS` | `3600` | 로그인 토큰 유효 시간(초) |
+| `DEMO_PASSWORD` | (없음) | 지정하면 DB에 회원이 한 명도 없을 때 시연 계정 `demo1`~`demo4`와 공구 7건을 넣습니다. 시연 계정 비밀번호로 쓰이며 회원가입과 같은 규칙(8~64자, 영문·숫자 포함)을 지켜야 합니다 |
+| `STATIC_DIR` | `frontend/dist` | 서버가 함께 제공할 화면 빌드 폴더. 폴더에 `index.html`이 없으면 API만 제공합니다 |
 
 ## 테스트
 
@@ -69,6 +71,8 @@ npm test
 | `concurrency.test.js` | 같은 DB를 여는 서버 여러 개로 동시에 참여해도 최대 수량을 넘지 않는지 |
 | `persistence.test.js` | 서버 프로세스를 강제 종료 후 다시 켜도 데이터와 로그인 토큰이 유지되는지 |
 | `scenario.test.js` | 개설부터 수령 완료까지 대표 시나리오 |
+| `seed.test.js` | 시연 데이터가 모든 상태를 포함하고 불변식을 지키는지, 도중 실패 시 전부 되돌리는지, `DEMO_PASSWORD` 규칙 |
+| `frontend.test.js` | 빌드한 화면 제공, 화면 주소 새로고침, 없는 파일·API의 JSON 404 |
 | `schema.test.js`, `basic.test.js` | DB 제약 조건, 상태 확인·404·깨진 JSON |
 
 참여·마감 테스트는 끝날 때마다 `신청 수량 = 취소하지 않은 참여 수량의 합` 불변식을 함께 검사합니다.
@@ -86,6 +90,8 @@ npm test
 │   │   ├── schema.sql      테이블과 제약 조건
 │   │   ├── errors.js       오류 형식과 오류 처리 미들웨어
 │   │   ├── validate.js     요청 본문·ID 검사
+│   │   ├── frontend.js     빌드한 React 화면 제공
+│   │   ├── seed.js         시연 데이터 (DEMO_PASSWORD가 있을 때)
 │   │   ├── auth/           비밀번호 해시, JWT 발급·검증, 인증 미들웨어
 │   │   ├── routes/         API 라우터 (요청 형식 검사 후 서비스 호출)
 │   │   └── services/       업무 규칙과 트랜잭션 (권한·상태·수량 검사, 저장)

@@ -28,8 +28,13 @@ export function openDb(path) {
  * BEGIN IMMEDIATE는 시작할 때 쓰기 잠금을 먼저 잡는다. 그래서 두 요청이
  * 같은 남은 수량을 동시에 읽고 둘 다 성공하는 상황이 생기지 않는다.
  * node:sqlite는 동기 API라서 work도 동기 함수여야 한다.
+ *
+ * 이미 트랜잭션 안에서 부르면(시연 데이터 넣기처럼 여러 작업을 한 번에 묶을 때) 바깥 트랜잭션에
+ * 합류한다. 이때 COMMIT·ROLLBACK은 바깥 트랜잭션이 하므로, 어디서 실패하든 전체가 되돌려진다.
  */
 export function transaction(db, work) {
+  if (db.isTransaction) return work();
+
   db.exec('BEGIN IMMEDIATE');
   try {
     const result = work();

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
+import { PASSWORD_LENGTH, hasLetterAndDigit } from './auth/password.js';
 
 const backendRoot = fileURLToPath(new URL('..', import.meta.url));
 const MIN_SECRET_LENGTH = 32;
@@ -20,7 +21,8 @@ export function loadConfig(env = process.env) {
     // 빌드한 화면 폴더. 기본값은 저장소 구조(backend 옆 frontend/dist)이고, Docker 이미지도 같은 구조로 만든다.
     staticDir: resolve(env.STATIC_DIR || resolve(backendRoot, '..', 'frontend', 'dist')),
     jwtSecret: loadJwtSecret(env.JWT_SECRET, dirname(dbPath)),
-    jwtTtlSeconds: parseInteger(env.JWT_TTL_SECONDS ?? '3600', 'JWT_TTL_SECONDS', { min: 1, max: 86400 })
+    jwtTtlSeconds: parseInteger(env.JWT_TTL_SECONDS ?? '3600', 'JWT_TTL_SECONDS', { min: 1, max: 86400 }),
+    demoPassword: loadDemoPassword(env.DEMO_PASSWORD)
   };
 }
 
@@ -30,6 +32,19 @@ function parseInteger(raw, name, { min, max }) {
     throw new Error(`${name} 값이 올바르지 않습니다: ${raw} (${min}~${max})`);
   }
   return value;
+}
+
+/**
+ * 시연 계정 비밀번호. 있으면 빈 DB에 시연 데이터를 넣는다 (seed.js).
+ * 비밀번호를 저장소에 두지 않으려고 환경변수로만 받고, 회원가입과 같은 규칙을 지키게 한다.
+ */
+function loadDemoPassword(raw) {
+  if (raw === undefined || raw === '') return null;
+  const { min, max } = PASSWORD_LENGTH;
+  if (raw.length < min || raw.length > max || !hasLetterAndDigit(raw)) {
+    throw new Error(`DEMO_PASSWORD는 ${min}~${max}자이고 영문과 숫자를 모두 포함해야 합니다.`);
+  }
+  return raw;
 }
 
 /**
