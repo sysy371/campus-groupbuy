@@ -296,6 +296,69 @@ a:hover {
   gap: 8px;
 }
 
+/* 확인 창에서 되돌릴 수 없는 일을 실행하는 버튼 */
+.button-danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.button-danger-solid:hover:not(:disabled) {
+  background: #951d14;
+  border-color: #951d14;
+  color: #ffffff;
+}
+
+/* ── 확인 창 (마감·개설 취소·삭제·참여 취소) ─────────── */
+
+.confirm-dialog {
+  width: min(400px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 48px rgba(26, 25, 23, 0.18);
+}
+
+.confirm-dialog[open] {
+  animation: confirm-in 0.16s ease-out;
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(26, 25, 23, 0.42);
+}
+
+.confirm-body {
+  padding: 24px 24px 20px;
+}
+
+.confirm-title {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+}
+
+.confirm-message {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
 /* ── 안내·오류 메시지 (좌측 3px 라인) ────────────────── */
 
 .message {

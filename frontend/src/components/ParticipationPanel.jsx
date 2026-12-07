@@ -7,6 +7,7 @@ import { won } from '../format.js';
 import { ErrorMessage, SuccessMessage } from './Message.jsx';
 import { ParticipationStatusBadge } from './StatusBadge.jsx';
 import StatusNote from './StatusNote.jsx';
+import { useConfirm } from './ConfirmDialog.jsx';
 import campusTicket from '../assets/images/campus-ticket.svg';
 
 // 빈 칸은 보내지 않고(서버가 "값을 입력해 주세요"로 안내), 나머지는 숫자로 바꿔 보낸다.
@@ -24,6 +25,7 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
   const { pending, error, submit, clearError } = useSubmit();
   const [quantity, setQuantity] = useState(String(mine?.status === 'JOINED' ? mine.quantity : 1));
   const [success, setSuccess] = useState('');
+  const [confirm, confirmDialog] = useConfirm();
   const isOpen = groupBuy.status === 'OPEN';
 
   if (!user && isOpen) {
@@ -81,8 +83,14 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
     );
   };
 
-  const cancel = () => {
-    if (!window.confirm('참여를 취소할까요? 모집 중이면 다시 참여할 수 있습니다.')) return;
+  const cancel = async () => {
+    const ok = await confirm({
+      title: '참여를 취소할까요?',
+      message: '모집 중이면 다시 참여할 수 있습니다.',
+      confirmLabel: '참여 취소',
+      danger: true
+    });
+    if (!ok) return;
     run(() => api(`/participations/${mine.id}/cancel`, { method: 'POST' }), () => '참여를 취소했습니다.');
   };
 
@@ -99,6 +107,7 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
 
   return (
     <div className="card panel-card stack">
+      {confirmDialog}
       <div className="card-head">
         <h2>내 참여</h2>
         {mine && <ParticipationStatusBadge status={mine.status} />}

@@ -6,6 +6,7 @@ import { dateTime, won } from '../format.js';
 import { ErrorMessage, SuccessMessage } from './Message.jsx';
 import { ParticipationStatusBadge } from './StatusBadge.jsx';
 import StatusNote from './StatusNote.jsx';
+import { useConfirm } from './ConfirmDialog.jsx';
 
 /**
  * 개설자 쪽 기능: 수정·마감·개설 취소·삭제, 참여자 목록과 수령 확인.
@@ -16,6 +17,7 @@ export default function OwnerPanel({ groupBuy, onChanged }) {
   const participants = useApiData(`/group-buys/${groupBuy.id}/participations`);
   const { pending, error, submit, clearError } = useSubmit();
   const [success, setSuccess] = useState('');
+  const [confirm, confirmDialog] = useConfirm();
   const path = `/group-buys/${groupBuy.id}`;
   const reached = groupBuy.reservedQuantity >= groupBuy.targetQuantity;
 
@@ -29,23 +31,40 @@ export default function OwnerPanel({ groupBuy, onChanged }) {
     }
   }
 
-  function close() {
-    const question = reached
-      ? `지금 마감하면 참여 ${groupBuy.participantCount}명의 구매가 확정됩니다. 마감할까요?`
-      : `목표 수량(${groupBuy.targetQuantity}개)에 못 미쳐, 지금 마감하면 공구가 무산되고 모든 참여가 무효가 됩니다. 마감할까요?`;
-    if (!window.confirm(question)) return;
+  async function close() {
+    const ok = await confirm({
+      title: '공구를 마감할까요?',
+      message: reached
+        ? `지금 마감하면 참여 ${groupBuy.participantCount}명의 구매가 확정됩니다.`
+        : `목표 수량(${groupBuy.targetQuantity}개)에 못 미쳐, 지금 마감하면 공구가 무산되고 모든 참여가 무효가 됩니다.`,
+      confirmLabel: '마감하기',
+      danger: !reached
+    });
+    if (!ok) return;
     run(() => api(`${path}/close`, { method: 'POST' }), (data) => (data.status === 'CLOSED'
       ? '마감했습니다. 참여자에게 물건을 전달하고 수령 확인을 눌러 주세요.'
       : '목표 수량에 못 미쳐 공구가 무산되었습니다.'));
   }
 
-  function cancelGroupBuy() {
-    if (!window.confirm('공구를 취소할까요? 진행 중인 참여가 모두 무효가 되며 되돌릴 수 없습니다.')) return;
+  async function cancelGroupBuy() {
+    const ok = await confirm({
+      title: '공구를 취소할까요?',
+      message: '진행 중인 참여가 모두 무효가 되며 되돌릴 수 없습니다.',
+      confirmLabel: '개설 취소',
+      danger: true
+    });
+    if (!ok) return;
     run(() => api(`${path}/cancel`, { method: 'POST' }), () => '공구를 취소했습니다.');
   }
 
   async function remove() {
-    if (!window.confirm('공구를 삭제할까요? 삭제하면 목록에서 사라집니다.')) return;
+    const ok = await confirm({
+      title: '공구를 삭제할까요?',
+      message: '삭제하면 목록에서 사라집니다.',
+      confirmLabel: '삭제',
+      danger: true
+    });
+    if (!ok) return;
     setSuccess('');
     const result = await submit(() => api(path, { method: 'DELETE' }));
     if (result.ok) navigate('/', { replace: true });
@@ -61,6 +80,7 @@ export default function OwnerPanel({ groupBuy, onChanged }) {
 
   return (
     <>
+      {confirmDialog}
       <div className="card panel-card stack">
         <h2>개설자 메뉴</h2>
         <SuccessMessage onClose={() => setSuccess('')}>{success}</SuccessMessage>
