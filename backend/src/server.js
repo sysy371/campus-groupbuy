@@ -3,7 +3,14 @@ import { openDb } from './db.js';
 import { createApp } from './app.js';
 import { seedDemoData } from './seed.js';
 
-const config = loadConfig();
+let config;
+try {
+  config = loadConfig();
+} catch (error) {
+  // 환경변수가 잘못되었으면 스택 대신 무엇을 고쳐야 하는지만 알리고 종료한다.
+  console.error(`설정 오류: ${error.message}`);
+  process.exit(1);
+}
 const db = openDb(config.dbPath);
 
 // DEMO_PASSWORD가 있으면 빈 DB에 시연 계정과 공구를 넣는다. 회원이 이미 있으면 건너뛴다.

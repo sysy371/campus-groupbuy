@@ -14,16 +14,18 @@ const MIN_SECRET_LENGTH = 32;
 export function loadConfig(env = process.env) {
   const dbPath = resolve(env.DB_PATH || resolve(backendRoot, 'data', 'app.sqlite'));
 
-  return {
+  const config = {
     host: env.HOST || '127.0.0.1',
     port: parseInteger(env.PORT ?? '3000', 'PORT', { min: 1, max: 65535 }),
     dbPath,
     // 빌드한 화면 폴더. 기본값은 저장소 구조(backend 옆 frontend/dist)이고, Docker 이미지도 같은 구조로 만든다.
     staticDir: resolve(env.STATIC_DIR || resolve(backendRoot, '..', 'frontend', 'dist')),
-    jwtSecret: loadJwtSecret(env.JWT_SECRET, dirname(dbPath)),
     jwtTtlSeconds: parseInteger(env.JWT_TTL_SECONDS ?? '3600', 'JWT_TTL_SECONDS', { min: 1, max: 86400 }),
     demoPassword: loadDemoPassword(env.DEMO_PASSWORD)
   };
+  // 서명 키는 파일을 만들 수 있으므로, 다른 값 검사를 모두 통과한 뒤에 읽는다.
+  config.jwtSecret = loadJwtSecret(env.JWT_SECRET, dirname(dbPath));
+  return config;
 }
 
 function parseInteger(raw, name, { min, max }) {

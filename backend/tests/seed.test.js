@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { seedDemoData, DEMO_USERS } from '../src/seed.js';
@@ -85,4 +85,8 @@ test('DEMO_PASSWORD는 회원가입과 같은 비밀번호 규칙을 지켜야 �
   for (const weak of ['short1', 'onlyletters', '12345678', 'a1'.repeat(33)]) {
     assert.throws(() => loadConfig({ ...env, DEMO_PASSWORD: weak }), /DEMO_PASSWORD/, weak);
   }
+
+  // 설정이 잘못되었으면 서명 키 파일도 만들지 않는다.
+  assert.throws(() => loadConfig({ DB_PATH: env.DB_PATH, DEMO_PASSWORD: 'short1' }), /DEMO_PASSWORD/);
+  assert.equal(existsSync(join(dir, 'jwt-secret')), false);
 });
