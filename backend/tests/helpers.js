@@ -15,7 +15,7 @@ const RETRY_ATTEMPTS = 10;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 127.0.0.1의 빈 포트에서 서버를 시작한다. (Express 5는 listen 실패를 콜백의 error 인자로 넘긴다.) */
-async function listenOnFreePort(app) {
+export async function listenOnFreePort(app) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await new Promise((resolve, reject) => {
@@ -45,30 +45,11 @@ async function fetchWithRetry(url, options) {
 }
 
 /**
- * 테스트마다 임시 폴더에 새 DB를 만들고, 실제 HTTP 서버를 빈 포트에 띄운다.
- * 테스트가 끝나면 서버를 닫고 임시 폴더를 지운다.
+ * baseUrl의 서버로 API를 호출하는 함수를 만든다. 호출 결과는 { status, headers, body }.
+ * body는 JSON으로 보내고, rawBody는 문자열 그대로 보낸다 (깨진 JSON 테스트용).
  */
-export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'groupbuy-test-'));
-  const dbPath = join(dir, 'test.sqlite');
-  const db = openDb(dbPath);
-  const jwtSecret = randomBytes(48).toString('hex');
-  const app = createApp({ db, jwtSecret, jwtTtlSeconds });
-
-  const server = await listenOnFreePort(app);
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-
-  t.after(async () => {
-    await new Promise((resolve) => server.close(resolve));
-    db.close();
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  /**
-   * API를 호출하고 { status, headers, body }를 돌려준다.
-   * body는 JSON으로 보내고, rawBody는 문자열 그대로 보낸다 (깨진 JSON 테스트용).
-   */
-  async function request(method, path, { token, body, rawBody } = {}) {
+export function createRequester(baseUrl) {
+  return async function request(method, path, { token, body, rawBody } = {}) {
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -80,7 +61,36 @@ export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
     const response = await fetchWithRetry(baseUrl + path, { method, headers, body: payload });
     const text = await response.text();
     return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null };
-  }
+  };
+}
+
+/**
+ * 테스트마다 임시 폴더에 새 DB를 만들고, 실제 HTTP 서버를 빈 포트에 띄운다.
+ * 테스트가 끝나면 서버를 닫고 임시 폴더를 지운다.
+ */
+export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'groupbuy-test-'));
+  const dbPath = join(dir, 'test.sqlite');
+  const db = openDb(dbPath);
+  const jwtSecret = randomBytes(48).toString('hex');
+  const app = createApp({ db, jwtSecret, jwtTtlSeconds });
+
+  // 정리 작업은 서버를 띄우기 전에 등록한다. 서버 시작이 실패해도 DB를 닫고 임시 폴더를 지운다.
+  // 테스트가 추가로 띄운 것(같은 DB를 여는 스레드 서버 등)은 DB 파일을 지우기 전에 먼저 닫아야 한다.
+  // Windows는 열려 있는 파일을 지울 수 없기 때문이다. 나중에 추가한 것부터 닫는다.
+  let server;
+  const extraCleanups = [];
+  t.after(async () => {
+    for (const cleanup of extraCleanups.reverse()) await cleanup();
+    if (server) await new Promise((resolve) => server.close(resolve));
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const addCleanup = (cleanup) => extraCleanups.push(cleanup);
+
+  server = await listenOnFreePort(app);
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const request = createRequester(baseUrl);
 
   /** 회원가입 후 로그인해서 { id, username, token }을 돌려준다. */
   async function createUser(username, name = username) {
@@ -91,7 +101,7 @@ export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
     return { id: signup.body.id, username, token: login.body.accessToken };
   }
 
-  return { db, dbPath, jwtSecret, baseUrl, request, createUser };
+  return { db, dbPath, jwtSecret, baseUrl, request, createUser, addCleanup };
 }
 
 /**
