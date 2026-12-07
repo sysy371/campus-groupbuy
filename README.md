@@ -4,7 +4,19 @@
 
 웹서비스설계 Term Project (개인)
 
-> 개발 중입니다. 화면, Docker 실행 방법, 배포 정보는 구현과 함께 채웁니다.
+> 배포 주소와 채점용 계정은 LMS에 제출합니다. 아래 방법으로 직접 실행할 때는 시연 계정 비밀번호를 실행하는 사람이 정합니다.
+
+## 주요 기능
+
+- 회원가입·로그인 (비밀번호는 scrypt 해시로만 저장, JWT 토큰 인증)
+- 공구 목록·상세 (로그인 없이 볼 수 있음, 상태별 필터)
+- 공구 개설·수정·삭제: 개설자만, 모집 중일 때만. 참여 기록이 생기면 가격·수량 수정과 삭제를 막고 개설 취소만 허용
+- 참여·수량 변경·참여 취소: 1인 최대 수량, 남은 수량, 중복 참여 검사
+- 마감: 목표 수량을 채웠으면 구매 확정, 못 채웠으면 무산. 최대 수량에 닿으면 자동 마감
+- 수령 확인: 모든 참여자가 받으면 공구 완료
+- 내 공구함: 내 참여와 내가 연 공구
+
+권한·상태·수량 검사는 화면에서 버튼을 숨기는 것과 별개로 서버가 모두 다시 검사합니다.
 
 ## 문서
 
@@ -15,50 +27,108 @@
 
 | 구분 | 기술 |
 |---|---|
-| 화면 | React, Vite |
+| 화면 | React 19, React Router, Vite |
 | 서버 | Node.js 24, Express 5 |
 | DB | SQLite (Node.js 내장 `node:sqlite`) |
 | 인증 | JWT (jsonwebtoken), 비밀번호 scrypt 해시 |
 | 테스트 | Node.js 내장 테스트 러너 (`node:test`) |
 | 배포 | Docker, JCloud |
 
-## 백엔드 실행
+## Docker로 실행
+
+화면과 API가 컨테이너 하나에서 함께 실행됩니다. Docker만 있으면 되고, Node.js를 따로 설치할 필요가 없습니다.
+
+```bash
+docker build -t campus-groupbuy .
+docker run -d --name campus-groupbuy -p 3000:3000 \
+  -v campus-groupbuy-data:/app/data \
+  -e DEMO_PASSWORD=<비밀번호> \
+  campus-groupbuy
+```
+
+- `<비밀번호>` 자리에 시연 계정에 쓸 비밀번호를 직접 정해 넣습니다 (8~64자, 영문과 숫자 포함). 규칙에 맞지 않으면 서버가 이유를 출력하고 종료합니다.
+- 브라우저에서 `http://localhost:3000`을 엽니다. `http://localhost:3000/api/health`가 `{"status":"ok"}`이면 정상입니다.
+- `demo1`~`demo4` 계정에 위에서 정한 비밀번호로 로그인할 수 있습니다 ([시연 데이터](#시연-데이터)). `-e DEMO_PASSWORD=...`를 빼면 빈 DB로 시작하고, 회원가입해서 사용합니다.
+- DB와 JWT 서명 키는 `campus-groupbuy-data` 볼륨에 저장되어, 컨테이너를 멈추거나 지웠다가 다시 만들어도 유지됩니다.
+- 서버 로그: `docker logs campus-groupbuy`, 중지·재시작: `docker stop campus-groupbuy` / `docker start campus-groupbuy`
+- 처음 상태로 되돌리기: `docker rm -f campus-groupbuy` 후 `docker volume rm campus-groupbuy-data`, 그리고 `docker run`을 다시 실행합니다.
+- 환경변수를 여러 개 넣을 때는 `.env.example`을 `.env`로 복사해 채운 뒤 `docker run --env-file .env ...`를 사용할 수 있습니다.
+- 이미지와 같은 환경에서 자동화 테스트 실행: `docker build --target test .`
+
+## 로컬에서 실행 (개발)
 
 Node.js **24.x**가 필요합니다. SQLite는 Node.js에 내장된 모듈을 사용하므로 별도 DB 서버가 필요 없습니다.
 
 ```bash
-cd backend
+# 1) 화면 빌드
+cd frontend
+npm ci
+npm run build
+
+# 2) 서버 실행: API와 빌드한 화면을 함께 제공
+cd ../backend
 npm ci
 npm start
 ```
 
-- 기본 주소는 `http://127.0.0.1:3000`이며, `http://127.0.0.1:3000/api/health`가 `{"status":"ok"}`를 돌려주면 정상입니다.
+- `http://127.0.0.1:3000`에서 화면과 API가 함께 열립니다.
 - 첫 실행 때 `backend/data/app.sqlite`와 JWT 서명 키 파일 `backend/data/jwt-secret`이 자동으로 만들어집니다. 두 파일은 저장소에 올라가지 않습니다.
-- DB를 초기화하려면 서버를 끄고 `backend/data/` 폴더를 지운 뒤 다시 실행합니다.
+- `npm start`는 저장소 최상위에 `.env`가 있으면 읽습니다. 시연 데이터를 넣으려면 `.env.example`을 `.env`로 복사하고 `DEMO_PASSWORD`를 채웁니다.
+- 화면을 고치면서 개발할 때는 서버를 켠 채로 `frontend`에서 `npm run dev`를 실행하고 `http://localhost:5173`을 엽니다. 화면의 `/api` 요청은 3000번 서버로 전달됩니다.
 - Windows PowerShell에서 실행 정책 때문에 `npm`이 막히면 `npm.cmd`를 사용합니다.
 
-### 환경변수
+화면은 API를 상대 경로(`/api/...`)로 호출합니다. 그래서 배포한 서버에서도 브라우저가 `localhost`가 아니라 그 서버 주소의 API를 부릅니다.
 
-모두 선택 사항이며, 지정하지 않으면 기본값으로 실행됩니다.
+## 환경변수
+
+모두 선택 사항이며, 지정하지 않으면 기본값으로 실행됩니다. 항목과 설명은 [.env.example](.env.example)에도 있습니다.
 
 | 변수 | 기본값 | 설명 |
 |---|---|---|
-| `HOST` | `127.0.0.1` | 서버가 접속을 받을 주소. Docker에서는 `0.0.0.0` |
+| `HOST` | `127.0.0.1` (Docker: `0.0.0.0`) | 서버가 접속을 받을 주소 |
 | `PORT` | `3000` | 서버 포트 |
-| `DB_PATH` | `backend/data/app.sqlite` | SQLite 파일 경로 |
+| `DB_PATH` | `backend/data/app.sqlite` (Docker: `/app/data/app.sqlite`) | SQLite 파일 경로 |
 | `JWT_SECRET` | (자동 생성) | JWT 서명 키, 32자 이상. 지정하지 않으면 DB 폴더의 `jwt-secret` 파일을 만들어 사용 |
 | `JWT_TTL_SECONDS` | `3600` | 로그인 토큰 유효 시간(초) |
 | `DEMO_PASSWORD` | (없음) | 지정하면 DB에 회원이 한 명도 없을 때 시연 계정 `demo1`~`demo4`와 공구 7건을 넣습니다. 시연 계정 비밀번호로 쓰이며 회원가입과 같은 규칙(8~64자, 영문·숫자 포함)을 지켜야 합니다 |
 | `STATIC_DIR` | `frontend/dist` | 서버가 함께 제공할 화면 빌드 폴더. 폴더에 `index.html`이 없으면 API만 제공합니다 |
 
+## DB 초기화와 시연 데이터
+
+- 테이블은 서버가 시작할 때 자동으로 만들어집니다 (`backend/src/schema.sql`). 따로 실행할 초기화 명령은 없습니다.
+- DB를 비우려면 서버를 끄고 DB 폴더(로컬은 `backend/data/`, Docker는 볼륨)를 지운 뒤 다시 실행합니다.
+- `DEMO_PASSWORD`를 지정하고 빈 DB로 시작하면 시연 데이터가 들어갑니다. 회원이 이미 있으면 넣지 않으므로 다시 실행해도 데이터가 겹치지 않습니다.
+
+### 시연 데이터
+
+| 계정 | 이름 | 이 계정으로 볼 수 있는 것 |
+|---|---|---|
+| `demo1` | 김민지 | 개설자 화면: 모집 중 공구 마감, 수령 대기 공구의 수령 확인 |
+| `demo2` | 이준호 | 참여자 화면: 모집 중 공구 참여, 내 공구함의 여러 참여 상태 |
+| `demo3` | 박서연 | 참여 기록이 없는 공구의 수정·삭제 |
+| `demo4` | 최도윤 | 무산된 공구의 개설자 |
+
+| 공구 | 상태 | 개설자 | 참여 |
+|---|---|---|---|
+| 라면 5개입 묶음 | 모집 중 (목표 10개 중 3개) | demo1 | demo4 3개 |
+| 두루마리 휴지 30롤 | 모집 중 (목표 달성) | demo2 | demo1 2개, demo3 2개, demo4 참여 후 취소 |
+| AA 건전지 20개입 | 모집 중 (참여 없음) | demo3 | 없음 |
+| A4 복사용지 500매 | 마감 · 수령 대기 | demo1 | demo2 5개, demo3 4개(수령 완료), demo4 3개 |
+| 학과 후드티 공동 주문 | 개설 취소 | demo1 | demo3 1개 (무효) |
+| 원두 커피 1kg (콜롬비아) | 무산 | demo4 | demo2 1개 (무효) |
+| 생수 2L 24병 (한 병 단위) | 완료 | demo3 | demo1 12개, demo2 12개 (모두 수령) |
+
+시연 데이터는 상태를 직접 바꾸지 않고, 화면에서 쓰는 것과 같은 서비스 함수(참여·마감·취소·수령)를 차례로 불러 만듭니다.
+
 ## 테스트
 
 ```bash
 cd backend
+npm ci
 npm test
 ```
 
-테스트마다 임시 폴더에 새 DB를 만들고 실제 HTTP 서버를 띄워 API를 호출합니다. 실행 중인 서버나 `backend/data/`의 DB에는 영향을 주지 않습니다.
+테스트마다 임시 폴더에 새 DB를 만들고 실제 HTTP 서버를 띄워 API를 호출합니다. 실행 중인 서버나 `backend/data/`의 DB에는 영향을 주지 않습니다. Docker 이미지와 같은 환경에서는 `docker build --target test .`로 실행합니다.
 
 | 파일 | 확인하는 내용 |
 |---|---|
@@ -83,8 +153,8 @@ npm test
 .
 ├── backend/
 │   ├── src/
-│   │   ├── server.js       서버 실행 (환경변수 읽기, DB 열기, 포트 대기)
-│   │   ├── app.js          Express 앱 구성 (라우터, 오류 처리)
+│   │   ├── server.js       서버 실행 (환경변수 읽기, DB 열기, 시연 데이터, 포트 대기)
+│   │   ├── app.js          Express 앱 구성 (라우터, 화면 제공, 오류 처리)
 │   │   ├── config.js       환경변수와 JWT 서명 키 처리
 │   │   ├── db.js           SQLite 연결, 트랜잭션 함수
 │   │   ├── schema.sql      테이블과 제약 조건
@@ -96,6 +166,17 @@ npm test
 │   │   ├── routes/         API 라우터 (요청 형식 검사 후 서비스 호출)
 │   │   └── services/       업무 규칙과 트랜잭션 (권한·상태·수량 검사, 저장)
 │   └── tests/              자동화 테스트
-├── frontend/               React 화면 (예정)
+├── frontend/
+│   ├── src/
+│   │   ├── main.jsx        시작점 (라우터, 로그인 상태)
+│   │   ├── App.jsx         화면 주소와 페이지 연결
+│   │   ├── api.js          API 호출, 로그인 토큰 저장
+│   │   ├── auth.jsx        로그인 상태 (로그인·회원가입·로그아웃, 토큰 만료 처리)
+│   │   ├── hooks.js        데이터 불러오기, 중복 제출 방지
+│   │   ├── pages/          화면 (목록, 상세, 개설·수정, 내 공구함, 로그인·회원가입)
+│   │   └── components/     공통 화면 요소 (참여 패널, 개설자 메뉴, 상태 배지 등)
+│   └── vite.config.js      빌드 설정, 개발 서버의 /api 전달
+├── Dockerfile              화면 빌드 + 서버 실행 이미지
+├── .env.example            환경변수 항목과 설명
 └── docs/                   설계 문서, API 명세
 ```
