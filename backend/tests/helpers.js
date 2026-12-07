@@ -37,7 +37,7 @@ export async function listenOnFreePort(app) {
  * fetch로 요청을 보낸다. 접속(connect) 단계에서 실패하면 요청이 서버에 전달되지 않은 것이므로
  * 다시 보내도 같은 요청이 두 번 처리되지 않는다. 그래서 connect EFAULT만 다시 시도한다.
  */
-async function fetchWithRetry(url, options) {
+export async function fetchWithRetry(url, options) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await fetch(url, options);
@@ -73,12 +73,12 @@ export function createRequester(baseUrl) {
  * 테스트마다 임시 폴더에 새 DB를 만들고, 실제 HTTP 서버를 빈 포트에 띄운다.
  * 테스트가 끝나면 서버를 닫고 임시 폴더를 지운다.
  */
-export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
+export async function startTestServer(t, { jwtTtlSeconds = 3600, staticDir } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'groupbuy-test-'));
   const dbPath = join(dir, 'test.sqlite');
   const db = openDb(dbPath);
   const jwtSecret = randomBytes(48).toString('hex');
-  const app = createApp({ db, jwtSecret, jwtTtlSeconds });
+  const app = createApp({ db, jwtSecret, jwtTtlSeconds, staticDir });
 
   // 정리 작업은 서버를 띄우기 전에 등록한다. 서버 시작이 실패해도 DB를 닫고 임시 폴더를 지운다.
   // 테스트가 추가로 띄운 것(같은 DB를 여는 스레드 서버 등)은 DB 파일을 지우기 전에 먼저 닫아야 한다.
