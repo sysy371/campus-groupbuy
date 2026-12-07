@@ -108,3 +108,42 @@ export function assertReservedInvariant(db) {
     HAVING g.reserved_quantity <> actual`).all();
   assert.deepEqual(broken, [], '신청 수량과 참여 수량 합이 다른 공구가 있다');
 }
+
+// 참여·마감 테스트에서 쓰는 공구: 목표 3개, 최대 5개, 1인 최대 2개
+export const GROUP_BUY_INPUT = {
+  title: '휴지 30롤',
+  description: '도서관 앞 수령',
+  unitPrice: 18000,
+  targetQuantity: 3,
+  maxQuantity: 5,
+  maxPerUser: 2
+};
+
+/**
+ * 테스트 서버에 개설자, 참여자 3명(a, b, c), 공구 하나를 준비하고
+ * 참여·수량 변경·참여 취소 요청과 DB 조회를 짧게 부를 수 있는 함수를 함께 돌려준다.
+ */
+export async function setupGroupBuy(t) {
+  const server = await startTestServer(t);
+  const { db, request, createUser } = server;
+  const owner = await createUser('owner01', '개설자');
+  const a = await createUser('member_a', '참여자A');
+  const b = await createUser('member_b', '참여자B');
+  const c = await createUser('member_c', '참여자C');
+  const created = await request('POST', '/api/group-buys', { token: owner.token, body: GROUP_BUY_INPUT });
+  const groupBuy = created.body;
+
+  return {
+    ...server, owner, a, b, c, groupBuy,
+    join: (user, quantity, groupBuyId = groupBuy.id) =>
+      request('POST', `/api/group-buys/${groupBuyId}/participations`, { token: user.token, body: { quantity } }),
+    changeQuantity: (user, participationId, quantity) =>
+      request('PATCH', `/api/participations/${participationId}`, { token: user.token, body: { quantity } }),
+    cancelParticipation: (user, participationId) =>
+      request('POST', `/api/participations/${participationId}/cancel`, { token: user.token }),
+    readGroupBuy: () => db.prepare('SELECT * FROM group_buys WHERE id = ?').get(groupBuy.id),
+    readParticipation: (id) => db.prepare('SELECT * FROM participations WHERE id = ?').get(id),
+    countParticipations: () =>
+      db.prepare('SELECT COUNT(*) AS n FROM participations WHERE group_buy_id = ?').get(groupBuy.id).n
+  };
+}
