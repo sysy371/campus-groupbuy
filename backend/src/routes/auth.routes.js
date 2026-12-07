@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { hashPassword } from '../auth/password.js';
+import { hashPassword, verifyPassword, spendHashTime } from '../auth/password.js';
+import { issueToken } from '../auth/tokens.js';
 import { isUniqueViolation } from '../db.js';
-import { conflict, badInput } from '../errors.js';
+import { conflict, badInput, unauthorized } from '../errors.js';
 import { readBody, stringField } from '../validate.js';
 
 const USERNAME_RULE = { label: '아이디', min: 4, max: 20, pattern: /^[a-z0-9_]+$/, patternMessage: '영소문자, 숫자, _만 사용할 수 있습니다.' };
@@ -10,7 +11,7 @@ const NAME_RULE = { label: '이름', min: 1, max: 20 };
 
 export const publicUser = (user) => ({ id: user.id, username: user.username, name: user.name });
 
-export function authRouter({ db }) {
+export function authRouter({ db, jwtSecret, jwtTtlSeconds }) {
   const router = Router();
   const findByUsername = db.prepare('SELECT * FROM users WHERE username = ?');
   const insertUser = db.prepare('INSERT INTO users (username, name, salt, password_hash) VALUES (?, ?, ?, ?)');
@@ -38,6 +39,26 @@ export function authRouter({ db }) {
     }
 
     res.status(201).json(publicUser({ id: Number(result.lastInsertRowid), username, name }));
+  });
+
+  // 로그인: 아이디가 없을 때와 비밀번호가 틀렸을 때 같은 응답을 돌려준다.
+  router.post('/login', async (req, res) => {
+    const body = readBody(req.body, ['username', 'password']);
+    const username = stringField(body, 'username', { label: '아이디', min: 1, max: 100 });
+    const password = stringField(body, 'password', { label: '비밀번호', min: 1, max: 200, trim: false });
+
+    const user = findByUsername.get(username);
+    let valid = false;
+    if (user) valid = await verifyPassword(password, user.salt, user.password_hash);
+    else await spendHashTime(password);
+    if (!valid) throw unauthorized('INVALID_CREDENTIALS', '아이디 또는 비밀번호가 올바르지 않습니다.');
+
+    res.json({
+      accessToken: issueToken(user.id, { secret: jwtSecret, ttlSeconds: jwtTtlSeconds }),
+      tokenType: 'Bearer',
+      expiresIn: jwtTtlSeconds,
+      user: publicUser(user)
+    });
   });
 
   return router;

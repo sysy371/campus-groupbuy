@@ -4,7 +4,7 @@ import { createApp } from './app.js';
 
 const config = loadConfig();
 const db = openDb(config.dbPath);
-const app = createApp({ db });
+const app = createApp({ db, jwtSecret: config.jwtSecret, jwtTtlSeconds: config.jwtTtlSeconds });
 
 const server = app.listen(config.port, config.host, (error) => {
   if (error) {
