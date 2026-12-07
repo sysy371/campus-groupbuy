@@ -136,3 +136,13 @@ a { color: var(--primary); }
   background: var(--text); border-radius: 2px;
 }
 .progress-text { margin: 0; font-size: 0.9rem; }
+
+/* ── 상세 ───────────────────────────────────────────── */
+
+.back-link { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+.back-link:hover { color: var(--primary); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.9rem; }
+.description { margin: 0; white-space: pre-wrap; }
+.panel-text { margin: 0; }
+.inline-input { display: flex; align-items: center; gap: 12px; }
+.inline-input input { max-width: 120px; }
