@@ -151,3 +151,11 @@ a { color: var(--primary); }
 
 .form-wide { max-width: 720px; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+
+/* ── 참여자 목록 표 ─────────────────────────────────── */
+
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.table th, .table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.table th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+.row-dim td { color: var(--muted); }

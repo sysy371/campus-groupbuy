@@ -6,6 +6,7 @@ import { ErrorMessage } from '../components/Message.jsx';
 import { GroupBuyStatusBadge } from '../components/StatusBadge.jsx';
 import QuantityProgress from '../components/QuantityProgress.jsx';
 import ParticipationPanel from '../components/ParticipationPanel.jsx';
+import OwnerPanel from '../components/OwnerPanel.jsx';
 
 /**
  * 공구 상세. 누구나 볼 수 있고, 로그인하면 서버가 내 참여(myParticipation)를 함께 보내 준다.
@@ -50,12 +51,7 @@ export default function GroupBuyDetailPage() {
       </article>
 
       {isOwner
-        ? (
-          <div className="card stack">
-            <p className="panel-text">내가 연 공구입니다.</p>
-            {groupBuy.status === 'OPEN' && <Link to={`/group-buys/${groupBuy.id}/edit`} className="button button-ghost">공구 수정</Link>}
-          </div>
-        )
+        ? <OwnerPanel groupBuy={groupBuy} onChanged={reload} />
         : <ParticipationPanel groupBuy={groupBuy} onChanged={reload} />}
     </section>
   );
