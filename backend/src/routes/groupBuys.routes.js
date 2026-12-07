@@ -1,0 +1,42 @@
+import { Router } from 'express';
+import { readBody, parseId, stringField, intField } from '../validate.js';
+
+// 공구 입력 항목별 규칙. 개설과 수정이 같은 규칙을 쓴다.
+const FIELD_RULES = {
+  title: { type: 'string', label: '제목', min: 1, max: 60 },
+  description: { type: 'string', label: '설명', min: 0, max: 2000 },
+  unitPrice: { type: 'int', label: '가격', min: 0, max: 1_000_000 },
+  targetQuantity: { type: 'int', label: '목표 수량', min: 1, max: 1000 },
+  maxQuantity: { type: 'int', label: '최대 수량', min: 1, max: 1000 },
+  maxPerUser: { type: 'int', label: '1인 최대 수량', min: 1, max: 1000 }
+};
+const FIELDS = Object.keys(FIELD_RULES);
+
+function readField(body, field, required) {
+  const rule = FIELD_RULES[field];
+  return rule.type === 'string'
+    ? stringField(body, field, { ...rule, required })
+    : intField(body, field, { ...rule, required });
+}
+
+export function groupBuysRouter({ service, auth }) {
+  const router = Router();
+
+  // 공구 상세: 누구나 볼 수 있다.
+  router.get('/:id', (req, res) => {
+    res.json(service.get(parseId(req.params.id, '공동구매 ID')));
+  });
+
+  // 공구 개설: 설명을 뺀 모든 항목이 필수다.
+  router.post('/', auth.requireAuth, (req, res) => {
+    const body = readBody(req.body, FIELDS);
+    const input = {};
+    for (const field of FIELDS) input[field] = readField(body, field, field !== 'description');
+    input.description ??= '';
+
+    const created = service.create(req.user, input);
+    res.status(201).location(`/api/group-buys/${created.id}`).json(created);
+  });
+
+  return router;
+}

@@ -2,6 +2,8 @@ import express from 'express';
 import { errorHandler, notFound } from './errors.js';
 import { createAuthMiddleware } from './auth/middleware.js';
 import { authRouter } from './routes/auth.routes.js';
+import { groupBuysRouter } from './routes/groupBuys.routes.js';
+import { createGroupBuyService } from './services/groupBuys.service.js';
 
 /**
  * Express 앱을 만든다.
@@ -27,6 +29,9 @@ export function createApp({ db, jwtSecret, jwtTtlSeconds = 3600 }) {
   app.get('/api/me', auth.requireAuth, (req, res) => {
     res.json(req.user);
   });
+
+  const groupBuys = createGroupBuyService(db);
+  app.use('/api/group-buys', groupBuysRouter({ service: groupBuys, auth }));
 
   // 위에서 처리하지 않은 /api 요청은 JSON 404로 응답한다.
   app.use('/api', () => {
