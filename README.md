@@ -72,8 +72,9 @@ npm test
 │   │   ├── errors.js       오류 형식과 오류 처리 미들웨어
 │   │   ├── validate.js     요청 본문·ID 검사
 │   │   ├── auth/           비밀번호 해시, JWT 발급·검증, 인증 미들웨어
-│   │   └── routes/         API 라우터
+│   │   ├── routes/         API 라우터 (요청 형식 검사 후 서비스 호출)
+│   │   └── services/       업무 규칙과 트랜잭션 (권한·상태·수량 검사, 저장)
 │   └── tests/              자동화 테스트
 ├── frontend/               React 화면 (예정)
-└── docs/                   설계 문서, API 명세, AI 활용 기록
+└── docs/                   설계 문서, API 명세
 ```
