@@ -45,5 +45,14 @@ export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
     return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null };
   }
 
-  return { db, dbPath, jwtSecret, baseUrl, request };
+  /** 회원가입 후 로그인해서 { id, username, token }을 돌려준다. */
+  async function createUser(username, name = username) {
+    const password = 'pass1234';
+    const signup = await request('POST', '/api/auth/signup', { body: { username, password, name } });
+    if (signup.status !== 201) throw new Error(`회원가입 실패: ${JSON.stringify(signup.body)}`);
+    const login = await request('POST', '/api/auth/login', { body: { username, password } });
+    return { id: signup.body.id, username, token: login.body.accessToken };
+  }
+
+  return { db, dbPath, jwtSecret, baseUrl, request, createUser };
 }
