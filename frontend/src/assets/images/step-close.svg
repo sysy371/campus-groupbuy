@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" fill="none">
+  <!-- 진행 안내 3단계: 마감 (직접 제작 SVG) -->
+  <circle cx="28" cy="28" r="24" fill="#f1ece1"/>
+  <g stroke="#23211d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 수량 막대 카드 -->
+    <rect x="10" y="18" width="36" height="22" rx="4" fill="#faf8f2"/>
+    <!-- 게이지 트랙 -->
+    <rect x="15" y="29" width="26" height="5" rx="2.5" fill="#eae6dc" stroke="none"/>
+    <!-- 목표 달성 채움 막대 -->
+    <rect x="15" y="29" width="21" height="5" rx="2.5" fill="#1f6b4b" stroke="none"/>
+    <!-- 목표 수량 눈금선 -->
+    <path d="M31 26.5v10" stroke="#23211d" stroke-width="2"/>
+    <!-- 윗쪽 안내선 -->
+    <path d="M15 23.5h12" stroke="#9b958b" stroke-width="1.6"/>
+    <!-- 목표 달성 도장 -->
+    <circle cx="40" cy="18" r="7.5" fill="#eef6f2" stroke="#1f6b4b" stroke-width="1.7"/>
+    <path d="M36.8 18.2l2.2 2.2 4.3-4.5" stroke="#1f6b4b" stroke-width="2"/>
+  </g>
+</svg>

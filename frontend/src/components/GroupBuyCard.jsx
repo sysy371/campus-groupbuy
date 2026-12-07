@@ -11,9 +11,9 @@ export default function GroupBuyCard({ groupBuy }) {
         <h2>{groupBuy.title}</h2>
         <GroupBuyStatusBadge status={groupBuy.status} />
       </div>
-      <p className="price">개당 {won(groupBuy.unitPrice)}</p>
+      <p className="price"><span className="price-label">개당</span>{won(groupBuy.unitPrice)}</p>
       <QuantityProgress groupBuy={groupBuy} />
-      <p className="muted card-meta">개설자 {groupBuy.owner.name} · 참여 {groupBuy.participantCount}명</p>
+      <p className="card-meta">개설자 {groupBuy.owner.name} · 참여 {groupBuy.participantCount}명</p>
     </Link>
   );
 }

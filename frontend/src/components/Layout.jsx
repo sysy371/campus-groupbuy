@@ -12,10 +12,13 @@ export default function Layout() {
   }
 
   return (
-    <>
+    <div className="app-shell">
       <header className="site-header">
         <div className="container header-inner">
-          <Link to="/" className="brand">캠퍼스 공동구매</Link>
+          <Link to="/" className="brand">
+            <img src="/favicon.svg" alt="" className="brand-logo" width="26" height="26" />
+            <span>캠퍼스 공동구매</span>
+          </Link>
           <nav className="nav">
             <NavLink to="/" end>공구 목록</NavLink>
             {user && <NavLink to="/group-buys/new">공구 열기</NavLink>}
@@ -46,6 +49,12 @@ export default function Layout() {
         )}
         <Outlet />
       </main>
-    </>
+
+      <footer className="site-footer">
+        <div className="container">
+          <p className="footer-text">캠퍼스 공동구매 · 웹서비스설계 Term Project</p>
+        </div>
+      </footer>
+    </div>
   );
 }

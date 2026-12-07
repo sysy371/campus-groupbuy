@@ -6,6 +6,8 @@ import { useSubmit } from '../hooks.js';
 import { won } from '../format.js';
 import { ErrorMessage, SuccessMessage } from './Message.jsx';
 import { ParticipationStatusBadge } from './StatusBadge.jsx';
+import StatusNote from './StatusNote.jsx';
+import campusTicket from '../assets/images/campus-ticket.svg';
 
 // 빈 칸은 보내지 않고(서버가 "값을 입력해 주세요"로 안내), 나머지는 숫자로 바꿔 보낸다.
 // "1.5"나 문자는 그대로 보내 서버가 거절 이유를 알려 주게 한다.
@@ -25,9 +27,10 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
 
   if (!user) {
     return (
-      <div className="card">
+      <div className="card panel-card login-prompt">
+        <img src={campusTicket} alt="" className="prompt-illustration" width="160" height="92" />
         <p className="panel-text">로그인하면 이 공구에 참여할 수 있어요.</p>
-        <Link to="/login" state={{ from: location.pathname }} className="button">로그인하고 참여하기</Link>
+        <Link to="/login" state={{ from: location.pathname }} className="button button-block">로그인하고 참여하기</Link>
       </div>
     );
   }
@@ -78,14 +81,14 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
       <label htmlFor="quantity">수량</label>
       <div className="inline-input">
         <input id="quantity" type="number" inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-        <span className="muted">{preview}</span>
+        <span className="price-preview">{preview}</span>
       </div>
       <p className="hint">1인 최대 {groupBuy.maxPerUser}개 · 남은 수량 {groupBuy.remainingQuantity}개</p>
     </div>
   );
 
   return (
-    <div className="card stack">
+    <div className="card panel-card stack">
       <div className="card-head">
         <h2>내 참여</h2>
         {mine && <ParticipationStatusBadge status={mine.status} />}
@@ -95,7 +98,7 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
 
       {isOpen && joined && (
         <form className="form" onSubmit={changeQuantity}>
-          <p className="panel-text">
+          <p className="joined-banner">
             <strong>{mine.quantity}개</strong> 참여 중 · {won(mine.quantity * groupBuy.unitPrice)}
           </p>
           {quantityField}
@@ -108,13 +111,13 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
 
       {isOpen && !joined && (
         <form className="form" onSubmit={join}>
-          {mine?.status === 'CANCELLED' && <p className="panel-text muted">참여를 취소했어요. 모집 중이라 다시 참여할 수 있습니다.</p>}
+          {mine?.status === 'CANCELLED' && <p className="panel-note">참여를 취소했어요. 모집 중이라 다시 참여할 수 있습니다.</p>}
           {quantityField}
-          <button className="button" disabled={pending}>참여하기</button>
+          <button className="button button-block" disabled={pending}>참여하기</button>
         </form>
       )}
 
-      {!isOpen && <p className="panel-text">{finishedMessage(groupBuy, mine)}</p>}
+      {!isOpen && <StatusNote status={groupBuy.status}>{finishedMessage(groupBuy, mine)}</StatusNote>}
     </div>
   );
 }

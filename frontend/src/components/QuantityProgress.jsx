@@ -23,8 +23,14 @@ export default function QuantityProgress({ groupBuy }) {
         <div className="progress-target" style={{ left: `${target}%` }} title={`목표 ${targetQuantity}개`} />
       </div>
       <p className="progress-text">
-        <strong>{reservedQuantity}개</strong> 신청 · 목표 {targetQuantity}개 · 최대 {maxQuantity}개
-        {status === 'OPEN' && <span className="muted"> (남은 수량 {remainingQuantity}개)</span>}
+        <span className="progress-summary">
+          <strong>{reservedQuantity}개</strong> 신청 · 목표 {targetQuantity}개 · 최대 {maxQuantity}개
+        </span>
+        {status === 'OPEN' && (
+          <span className={`progress-remaining${reached ? ' progress-remaining-reached' : ''}`}>
+            남은 수량 {remainingQuantity}개
+          </span>
+        )}
       </p>
     </div>
   );

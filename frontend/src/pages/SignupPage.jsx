@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth.jsx';
 import { useSubmit } from '../hooks.js';
 import { ErrorMessage } from '../components/Message.jsx';
+import campusTicket from '../assets/images/campus-ticket.svg';
 
 /**
  * 회원가입 후 바로 로그인한다.
@@ -25,7 +26,10 @@ export default function SignupPage() {
 
   return (
     <section className="card form-narrow">
-      <h1>회원가입</h1>
+      <div className="form-head form-head-auth">
+        <img src={campusTicket} alt="" className="auth-illustration" width="160" height="92" />
+        <h1>회원가입</h1>
+      </div>
       <form className="form" onSubmit={handleSubmit}>
         <ErrorMessage error={error} />
         <div className="field">
@@ -43,8 +47,8 @@ export default function SignupPage() {
           <input id="name" autoComplete="name" value={form.name} onChange={update('name')} />
           <p className="hint">다른 회원과 개설자에게 보이는 이름 (1~20자)</p>
         </div>
-        <button className="button" disabled={pending}>{pending ? '가입 중…' : '가입하기'}</button>
-        <p className="hint">이미 계정이 있나요? <Link to="/login" state={location.state}>로그인</Link></p>
+        <button className="button button-block" disabled={pending}>{pending ? '가입 중…' : '가입하기'}</button>
+        <p className="form-footer">이미 계정이 있나요? <Link to="/login" state={location.state}>로그인</Link></p>
       </form>
     </section>
   );

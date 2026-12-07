@@ -17,7 +17,9 @@ export default function NewGroupBuyPage() {
 
   return (
     <section className="card form-wide">
-      <h1>공구 열기</h1>
+      <div className="form-head">
+        <h1>공구 열기</h1>
+      </div>
       <GroupBuyForm initial={EMPTY} submitLabel={pending ? '여는 중…' : '공구 열기'} pending={pending} error={error} onSubmit={handleSubmit} />
     </section>
   );

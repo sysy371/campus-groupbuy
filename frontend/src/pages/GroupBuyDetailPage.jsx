@@ -18,41 +18,60 @@ export default function GroupBuyDetailPage() {
   const { data: groupBuy, error, reload } = useApiData(`/group-buys/${id}`, user?.id ?? null);
 
   if (!groupBuy) {
-    if (!error) return <p className="muted">불러오는 중…</p>;
+    if (!error) return <p className="loading-state">불러오는 중…</p>;
     return (
       <section className="stack">
         <ErrorMessage error={error} />
-        <Link to="/">공구 목록으로</Link>
+        <Link to="/" className="back-link">← 공구 목록으로</Link>
       </section>
     );
   }
 
   const isOwner = user?.id === groupBuy.owner.id;
 
+  const detailCard = (
+    <article className="card detail-card stack">
+      <div className="card-head">
+        <h1>{groupBuy.title}</h1>
+        <GroupBuyStatusBadge status={groupBuy.status} />
+      </div>
+      <div className="detail-block">
+        <p className="price price-lg"><span className="price-label">개당</span>{won(groupBuy.unitPrice)}</p>
+        <QuantityProgress groupBuy={groupBuy} />
+      </div>
+      <ul className="facts">
+        <li>1인 최대 {groupBuy.maxPerUser}개</li>
+        <li>참여 {groupBuy.participantCount}명</li>
+        <li>개설자 {groupBuy.owner.name}</li>
+        <li>개설 {dateTime(groupBuy.createdAt)}</li>
+        {groupBuy.closedAt && <li>종료 {dateTime(groupBuy.closedAt)}</li>}
+      </ul>
+      {groupBuy.description && (
+        <div className="description-box">
+          <p className="description-label">공구 안내</p>
+          <p className="description">{groupBuy.description}</p>
+        </div>
+      )}
+    </article>
+  );
+
   return (
     <section className="stack">
       <Link to="/" className="back-link">← 공구 목록</Link>
 
-      <article className="card stack">
-        <div className="card-head">
-          <h1>{groupBuy.title}</h1>
-          <GroupBuyStatusBadge status={groupBuy.status} />
+      {isOwner ? (
+        <div className="detail-stack">
+          {detailCard}
+          <OwnerPanel groupBuy={groupBuy} onChanged={reload} />
         </div>
-        <p className="price">개당 {won(groupBuy.unitPrice)}</p>
-        <QuantityProgress groupBuy={groupBuy} />
-        <ul className="facts">
-          <li>1인 최대 {groupBuy.maxPerUser}개</li>
-          <li>참여 {groupBuy.participantCount}명</li>
-          <li>개설자 {groupBuy.owner.name}</li>
-          <li>개설 {dateTime(groupBuy.createdAt)}</li>
-          {groupBuy.closedAt && <li>종료 {dateTime(groupBuy.closedAt)}</li>}
-        </ul>
-        {groupBuy.description && <p className="description">{groupBuy.description}</p>}
-      </article>
-
-      {isOwner
-        ? <OwnerPanel groupBuy={groupBuy} onChanged={reload} />
-        : <ParticipationPanel groupBuy={groupBuy} onChanged={reload} />}
+      ) : (
+        <div className="detail-grid">
+          {detailCard}
+          <div className="detail-side">
+            <ParticipationPanel groupBuy={groupBuy} onChanged={reload} />
+          </div>
+        </div>
+      )}
     </section>
   );
 }

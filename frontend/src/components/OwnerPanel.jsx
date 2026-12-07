@@ -5,6 +5,7 @@ import { useApiData, useSubmit } from '../hooks.js';
 import { dateTime, won } from '../format.js';
 import { ErrorMessage, SuccessMessage } from './Message.jsx';
 import { ParticipationStatusBadge } from './StatusBadge.jsx';
+import StatusNote from './StatusNote.jsx';
 
 /**
  * 개설자 쪽 기능: 수정·마감·개설 취소·삭제, 참여자 목록과 수령 확인.
@@ -60,11 +61,11 @@ export default function OwnerPanel({ groupBuy, onChanged }) {
 
   return (
     <>
-      <div className="card stack">
+      <div className="card panel-card stack">
         <h2>개설자 메뉴</h2>
         <SuccessMessage onClose={() => setSuccess('')}>{success}</SuccessMessage>
         <ErrorMessage error={error} onClose={clearError} />
-        <p className="panel-text">{ownerGuide(groupBuy, reached)}</p>
+        <StatusNote status={groupBuy.status}>{ownerGuide(groupBuy, reached)}</StatusNote>
 
         {groupBuy.status === 'OPEN' && (
           <>
@@ -83,7 +84,7 @@ export default function OwnerPanel({ groupBuy, onChanged }) {
         )}
       </div>
 
-      <div className="card stack">
+      <div className="card panel-card stack">
         <h2>참여자 목록</h2>
         <ErrorMessage error={participants.error} />
         {participants.data && participants.data.length === 0 && <p className="muted panel-text">아직 참여자가 없습니다.</p>}
@@ -96,12 +97,12 @@ export default function OwnerPanel({ groupBuy, onChanged }) {
               <tbody>
                 {participants.data.map((p) => (
                   <tr key={p.id} className={p.status === 'CANCELLED' ? 'row-dim' : ''}>
-                    <td>{p.user.name}</td>
+                    <td className="cell-name">{p.user.name}</td>
                     <td>{p.quantity}개</td>
                     <td>{won(p.quantity * groupBuy.unitPrice)}</td>
                     <td><ParticipationStatusBadge status={p.status} /></td>
                     <td className="muted">{dateTime(p.createdAt)}</td>
-                    <td>
+                    <td className="cell-action">
                       {groupBuy.status === 'CLOSED' && p.status === 'CONFIRMED' && (
                         <button type="button" className="button button-small" disabled={pending} onClick={() => pickup(p)}>수령 확인</button>
                       )}

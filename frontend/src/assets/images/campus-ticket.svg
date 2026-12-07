@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 92" fill="none">
+  <!-- 로그인·회원가입·비로그인 패널용 소품 비네트 일러스트 (직접 제작 SVG) -->
+  <ellipse cx="80" cy="80" rx="58" ry="6" fill="#ece7dc"/>
+
+  <!-- 배경 작은 잎사귀 -->
+  <path d="M120 56c8-8 16-9 22-4-2 9-8 14-18 15" fill="#dcece4" stroke="#23211d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M137 54c-5 3-10 6-14 10" stroke="#1f6b4b" stroke-width="1.3" stroke-linecap="round"/>
+
+  <g stroke="#23211d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 뒤쪽 캠퍼스 공구 티켓/영수증 카드 -->
+    <path d="M34 22h64a4 4 0 0 1 4 4v12a5 5 0 0 0 0 10v18a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4V48a5 5 0 0 0 0-10V26a4 4 0 0 1 4-4z" fill="#faf8f2"/>
+    <circle cx="46" cy="39" r="6" fill="#fdf2ee" stroke="#c84b28" stroke-width="1.5"/>
+    <path d="M43.5 39l1.8 1.9 3.6-3.8" stroke="#c84b28" stroke-width="1.6"/>
+    <path d="M58 35h28M58 42h20M40 56h36" stroke="#9b958b" stroke-width="1.6"/>
+
+    <!-- 앞쪽 작은 크래프트 꾸러미 -->
+    <path d="M74 44l24-9 24 9-24 9z" fill="#f2e7d3"/>
+    <path d="M74 44l24 9v24l-24-9z" fill="#e6d5b8"/>
+    <path d="M98 53l24-9v24l-24 9z" fill="#d8c3a0"/>
+    <!-- 리본 -->
+    <path d="M86 39.5l24 9v24" fill="none" stroke="#c84b28" stroke-width="2.2"/>
+    <path d="M110 39.5l-24 9v24" fill="none" stroke="#c84b28" stroke-width="2.2"/>
+    <circle cx="98" cy="44" r="2.6" fill="#c84b28" stroke="#23211d" stroke-width="1.4"/>
+  </g>
+
+  <circle cx="26" cy="24" r="2.4" fill="#c84b28"/>
+  <path d="M126 22v6M123 25h6" stroke="#9b958b" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

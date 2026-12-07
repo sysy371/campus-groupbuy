@@ -4,6 +4,8 @@ import { dateTime, won } from '../format.js';
 import { ErrorMessage } from '../components/Message.jsx';
 import { GroupBuyStatusBadge, ParticipationStatusBadge } from '../components/StatusBadge.jsx';
 import GroupBuyCard from '../components/GroupBuyCard.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import campusBag from '../assets/images/campus-bag.svg';
 
 const TABS = [
   ['joined', '내 참여'],
@@ -50,9 +52,9 @@ function MyParticipations() {
   return (
     <>
       <ErrorMessage error={error} />
-      {loading && !data && <p className="muted">불러오는 중…</p>}
+      {loading && !data && <p className="loading-state">불러오는 중…</p>}
       {data && data.length === 0 && (
-        <p className="empty">아직 참여한 공구가 없습니다. <Link to="/">공구 목록</Link>에서 골라 보세요.</p>
+        <EmptyState image={campusBag}><p>아직 참여한 공구가 없습니다. <Link to="/">공구 목록</Link>에서 골라 보세요.</p></EmptyState>
       )}
       {data && data.length > 0 && (
         <ul className="my-list">
@@ -63,13 +65,17 @@ function MyParticipations() {
                 <ParticipationStatusBadge status={participation.status} />
               </div>
               <p className="my-item-line">
-                {participation.quantity}개 · {won(participation.quantity * groupBuy.unitPrice)}
-                <span className="muted"> · 신청 {dateTime(participation.createdAt)}</span>
+                <span className="my-item-summary">
+                  {participation.quantity}개 · {won(participation.quantity * groupBuy.unitPrice)}
+                </span>
+                <span className="muted">· 신청 {dateTime(participation.createdAt)}</span>
               </p>
               <p className="my-item-line muted">
-                공구 상태 <GroupBuyStatusBadge status={groupBuy.status} /> · 개설자 {groupBuy.owner.name}
+                <span>공구 상태</span>
+                <GroupBuyStatusBadge status={groupBuy.status} />
+                <span>· 개설자 {groupBuy.owner.name}</span>
               </p>
-              <p className="hint">{participationGuide(participation, groupBuy)}</p>
+              <p className="my-item-guide">{participationGuide(participation, groupBuy)}</p>
             </li>
           ))}
         </ul>
@@ -84,9 +90,9 @@ function MyGroupBuys() {
   return (
     <>
       <ErrorMessage error={error} />
-      {loading && !data && <p className="muted">불러오는 중…</p>}
+      {loading && !data && <p className="loading-state">불러오는 중…</p>}
       {data && data.length === 0 && (
-        <p className="empty">아직 연 공구가 없습니다. <Link to="/group-buys/new">공구 열기</Link></p>
+        <EmptyState><p>아직 연 공구가 없습니다. <Link to="/group-buys/new">공구 열기</Link></p></EmptyState>
       )}
       {data && data.length > 0 && (
         <div className="card-grid">

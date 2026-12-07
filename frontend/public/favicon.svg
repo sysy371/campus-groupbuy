@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 캠퍼스 공동구매 브랜드 로고 (직접 제작 SVG) -->
+  <rect width="32" height="32" rx="8" fill="#1c1b18"/>
+  <!-- 윗 손잡이 -->
+  <path d="M12.2 12.2v-1.4a3.8 3.8 0 0 1 7.6 0v1.4" fill="none" stroke="#f6f5f1" stroke-width="1.9" stroke-linecap="round"/>
+  <!-- 쇼핑백 / 꾸러미 본체 -->
+  <path d="M8.8 12.2h14.4l-1.1 11.4a2.1 2.1 0 0 1-2.1 1.9h-8a2.1 2.1 0 0 1-2.1-1.9z" fill="#f6f5f1"/>
+  <!-- 테라코타 리본 띠 & 매듭 -->
+  <path d="M9.4 18.2h13.2" stroke="#c84b28" stroke-width="2.2" stroke-linecap="butt"/>
+  <path d="M16 12.2v13.3" stroke="#c84b28" stroke-width="1.8"/>
+  <circle cx="16" cy="18.2" r="2.1" fill="#1c1b18"/>
+  <circle cx="16" cy="18.2" r="0.95" fill="#f6f5f1"/>
+</svg>

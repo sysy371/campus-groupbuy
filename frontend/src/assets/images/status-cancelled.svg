@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 공구 개설 취소(CANCELLED) 상태 그림 (직접 제작 SVG) -->
+  <circle cx="32" cy="32" r="27" fill="#f0ede6"/>
+  <ellipse cx="32" cy="52" rx="18" ry="3.2" fill="#e2ddd3"/>
+
+  <g stroke="#23211d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 닫혀 멈춘 크래프트 상자 -->
+    <rect x="15" y="25" width="32" height="23" rx="3" fill="#e6d5b8"/>
+    <path d="M15 31h32" stroke="#cfc0a3" stroke-width="2"/>
+    <rect x="20" y="35" width="12" height="8" rx="1.5" fill="#faf8f2" stroke-width="1.4"/>
+    <path d="M23 39h6" stroke="#9b958b" stroke-width="1.4"/>
+    <!-- 취소 사선 배지 -->
+    <circle cx="46" cy="21" r="9.5" fill="#faf8f2" stroke="#23211d" stroke-width="1.7"/>
+    <path d="M42.2 17.2l7.6 7.6M49.8 17.2l-7.6 7.6" stroke="#767168" stroke-width="2"/>
+  </g>
+</svg>

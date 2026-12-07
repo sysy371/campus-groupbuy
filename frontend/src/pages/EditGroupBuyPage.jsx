@@ -16,7 +16,7 @@ export default function EditGroupBuyPage() {
   const { data: groupBuy, error: loadError } = useApiData(`/group-buys/${id}`);
   const { pending, error, submit } = useSubmit();
 
-  if (!groupBuy) return loadError ? <ErrorMessage error={loadError} /> : <p className="muted">불러오는 중…</p>;
+  if (!groupBuy) return loadError ? <ErrorMessage error={loadError} /> : <p className="loading-state">불러오는 중…</p>;
 
   const back = <Link to={`/group-buys/${id}`} className="back-link">← 공구로 돌아가기</Link>;
   if (groupBuy.owner.id !== user.id) {
@@ -44,7 +44,9 @@ export default function EditGroupBuyPage() {
     <section className="stack">
       {back}
       <div className="card form-wide">
-        <h1>공구 수정</h1>
+        <div className="form-head">
+          <h1>공구 수정</h1>
+        </div>
         <GroupBuyForm initial={initial} fieldsLocked={groupBuy.fieldsLocked} submitLabel={pending ? '저장 중…' : '저장'}
           pending={pending} error={error} onSubmit={handleSubmit} />
       </div>

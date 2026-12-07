@@ -30,34 +30,42 @@ export default function GroupBuyForm({ initial, fieldsLocked = false, submitLabe
   return (
     <form className="form" onSubmit={handleSubmit}>
       <ErrorMessage error={error} />
-      <div className="field">
-        <label htmlFor="title">제목</label>
-        <input id="title" value={form.title} onChange={update('title')} placeholder="예: 생수 2L 6개 묶음" />
-        <p className="hint">1~60자</p>
-      </div>
-      <div className="field">
-        <label htmlFor="description">설명</label>
-        <textarea id="description" rows={4} value={form.description} onChange={update('description')}
-          placeholder="상품 정보, 수령 장소와 시간 등" />
-        <p className="hint">2000자 이하, 생략 가능</p>
-      </div>
-
-      {fieldsLocked && (
-        <p className="message message-info">
-          참여 기록이 있어 가격과 수량은 바꿀 수 없습니다. 참여자가 본 조건이 그대로 유지되도록 하기 위해서입니다.
-        </p>
-      )}
-      <div className="field-grid">
-        {NUMBER_FIELDS.map(([field, label, hint]) => (
-          <div className="field" key={field}>
-            <label htmlFor={field}>{label}</label>
-            <input id={field} type="number" inputMode="numeric" value={form[field]} onChange={update(field)} disabled={fieldsLocked} />
-            <p className="hint">{hint}</p>
-          </div>
-        ))}
+      <div className="form-section">
+        <h2 className="form-section-title">기본 정보</h2>
+        <div className="field">
+          <label htmlFor="title">제목</label>
+          <input id="title" value={form.title} onChange={update('title')} placeholder="예: 생수 2L 6개 묶음" />
+          <p className="hint">1~60자</p>
+        </div>
+        <div className="field">
+          <label htmlFor="description">설명</label>
+          <textarea id="description" rows={4} value={form.description} onChange={update('description')}
+            placeholder="상품 정보, 수령 장소와 시간 등" />
+          <p className="hint">2000자 이하, 생략 가능</p>
+        </div>
       </div>
 
-      <button className="button" disabled={pending}>{submitLabel}</button>
+      <div className="form-section">
+        <h2 className="form-section-title">가격 및 수량 조건</h2>
+        {fieldsLocked && (
+          <p className="message message-info">
+            참여 기록이 있어 가격과 수량은 바꿀 수 없습니다. 참여자가 본 조건이 그대로 유지되도록 하기 위해서입니다.
+          </p>
+        )}
+        <div className="field-grid">
+          {NUMBER_FIELDS.map(([field, label, hint]) => (
+            <div className="field" key={field}>
+              <label htmlFor={field}>{label}</label>
+              <input id={field} type="number" inputMode="numeric" value={form[field]} onChange={update(field)} disabled={fieldsLocked} />
+              <p className="hint">{hint}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="form-actions">
+        <button className="button" disabled={pending}>{submitLabel}</button>
+      </div>
     </form>
   );
 }

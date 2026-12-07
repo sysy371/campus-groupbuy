@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 공구 무산(FAILED) 상태 그림: 목표 수량 미달 (직접 제작 SVG) -->
+  <circle cx="32" cy="32" r="27" fill="#fdf2ee"/>
+  <ellipse cx="32" cy="52" rx="18" ry="3.2" fill="#f1ddd6"/>
+
+  <g stroke="#23211d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 목표 미달 게이지가 그려진 공구 카드 -->
+    <rect x="13" y="21" width="38" height="27" rx="4" fill="#faf8f2"/>
+    <path d="M19 28.5h14" stroke="#9b958b" stroke-width="1.7"/>
+    <!-- 수량 막대: 목표선 앞에서 멈춤 -->
+    <rect x="19" y="35.5" width="26" height="5.5" rx="2.75" fill="#eae6dc" stroke="none"/>
+    <rect x="19" y="35.5" width="11" height="5.5" rx="2.75" fill="#e6d5b8" stroke="none"/>
+    <!-- 닿지 못한 목표선 -->
+    <path d="M37 32.5v11.5" stroke="#c84b28" stroke-width="2" stroke-dasharray="2.5 2.5"/>
+    <!-- 무산 배지 -->
+    <circle cx="46" cy="20" r="9.5" fill="#c84b28" stroke="#23211d" stroke-width="1.7"/>
+    <path d="M46 16v4.6" stroke="#faf8f2" stroke-width="2.2"/>
+    <circle cx="46" cy="24" r="1.2" fill="#faf8f2" stroke="none"/>
+  </g>
+</svg>

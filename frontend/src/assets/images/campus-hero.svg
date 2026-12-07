@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 176" fill="none">
+  <!-- 캠퍼스 공동구매 메인 히어로 일러스트 (직접 제작 SVG) -->
+  <!-- 배경 따뜻한 종이 아치 & 바닥 그림자 -->
+  <path d="M62 146C62 82 108 32 174 32c58 0 100 42 100 114H62z" fill="#f0ebe0"/>
+  <ellipse cx="164" cy="151" rx="126" ry="9" fill="#e5dfd2"/>
+
+  <!-- 배경 은은한 캠퍼스 잎사귀 -->
+  <path d="M56 120c-12-10-16-24-12-36 12 2 22 12 24 26" fill="#dcece4" stroke="#23211d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 89c5 9 9 18 11 29" stroke="#1f6b4b" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M266 102c10-9 19-11 28-6-2 11-10 19-22 21" fill="#f6dfd6" stroke="#23211d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M289 98c-7 4-14 8-20 14" stroke="#c84b28" stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- 왼쪽: 캠퍼스 에코백 + 교재 -->
+  <g stroke="#23211d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 뒤쪽 노트/교재 -->
+    <path d="M62 96l10-34 29 8-10 34z" fill="#1f6b4b"/>
+    <path d="M75 66l21 6" stroke="#dcece4" stroke-width="1.6"/>
+    <path d="M72 74l16 4.5" stroke="#dcece4" stroke-width="1.5"/>
+    <!-- 에코백 손잡이 -->
+    <path d="M78 96V82c0-7 5-12 12-12s12 5 12 12v14" fill="none"/>
+    <!-- 에코백 본체 -->
+    <path d="M64 96h52l-4 49a5 5 0 0 1-5 4.5H73a5 5 0 0 1-5-4.5z" fill="#faf8f2"/>
+    <path d="M65.5 104h49" stroke="#d5cec0" stroke-width="1.4"/>
+    <!-- 에코백 앞주머니 -->
+    <rect x="78" y="114" width="24" height="19" rx="2.5" fill="#f0ebe0"/>
+    <path d="M84 121h12M84 126h8" stroke="#8f887d" stroke-width="1.5"/>
+  </g>
+
+  <!-- 중앙: 공동구매 메인 크래프트 상자 (3/4 입체 + 리본) -->
+  <g stroke="#23211d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 상자 윗면 -->
+    <path d="M115 76l50-18 50 18-50 18z" fill="#f2e7d3"/>
+    <!-- 상자 왼쪽 앞면 -->
+    <path d="M115 76l50 18v54l-50-18z" fill="#e6d5b8"/>
+    <!-- 상자 오른쪽 옆면 -->
+    <path d="M165 94l50-18v54l-50 18z" fill="#d8c3a0"/>
+
+    <!-- 테라코타 리본 끈 (윗면 + 앞면 + 옆면) -->
+    <path d="M140 67l50 18v54" fill="none" stroke="#c84b28" stroke-width="3"/>
+    <path d="M190 67l-50 18v54" fill="none" stroke="#c84b28" stroke-width="3"/>
+    <!-- 상자 윗면 리본 매듭 -->
+    <path d="M165 76c-10-12-22-9-20-1 2 6 12 5 20 1z" fill="#c84b28"/>
+    <path d="M165 76c10-12 22-9 20-1-2 6-12 5-20 1z" fill="#c84b28"/>
+    <circle cx="165" cy="76" r="3" fill="#faf8f2"/>
+
+    <!-- 상자 앞면 라벨 & 목표 달성 체크 스탬프 -->
+    <path d="M123 95l24 8.5v16l-24-8.5z" fill="#faf8f2" stroke-width="1.4"/>
+    <path d="M127 102l12 4.2M127 107l15 5.2" stroke="#9b958b" stroke-width="1.4"/>
+    <circle cx="190" cy="115" r="10" fill="#eef6f2" stroke="#1f6b4b" stroke-width="1.6"/>
+    <path d="M185.5 115.2l3 3.1 6-6.3" stroke="#1f6b4b" stroke-width="2"/>
+  </g>
+
+  <!-- 오른쪽 앞: 작은 나눔 꾸러미 + 캠퍼스 테이크아웃 컵 -->
+  <g stroke="#23211d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 테이크아웃 컵 -->
+    <path d="M236 104h28l-3.2 44a3 3 0 0 1-3 2.8h-15.6a3 3 0 0 1-3-2.8z" fill="#faf8f2"/>
+    <!-- 크래프트 컵홀더 -->
+    <path d="M237.4 119h25.2l-1.3 17h-22.6z" fill="#e6d5b8"/>
+    <circle cx="250" cy="127.5" r="3.2" fill="#c84b28" stroke="none"/>
+    <!-- 컵 뚜껑 -->
+    <path d="M233 104h34v-4a2 2 0 0 0-2-2h-30a2 2 0 0 0-2 2z" fill="#23211d"/>
+    <path d="M238 98l2-5h20l2 5" fill="#3a3732"/>
+
+    <!-- 앞쪽 작은 묶음 상자 -->
+    <path d="M206 132l18-7 13 6-18 7z" fill="#f7f1e5"/>
+    <path d="M206 132l13 6v19l-13-6z" fill="#e6d5b8"/>
+    <path d="M219 138l18-7v19l-18 7z" fill="#d8c3a0"/>
+    <path d="M212.5 135l18-7v19" fill="none" stroke="#c84b28" stroke-width="2"/>
+  </g>
+
+  <!-- 위쪽 은은한 장식 요소 -->
+  <circle cx="114" cy="40" r="3.2" fill="#c84b28"/>
+  <circle cx="232" cy="54" r="2.6" fill="#1f6b4b"/>
+  <path d="M212 34v8M208 38h8" stroke="#9b958b" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M88 46c2.5-3.5 6.5-4.5 10-2.5" stroke="#c84b28" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

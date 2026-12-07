@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" fill="none">
+  <!-- 내 공구함 빈 상태 일러스트: 비어 있는 캠퍼스 에코백과 메모 (직접 제작 SVG) -->
+  <ellipse cx="120" cy="148" rx="74" ry="8" fill="#e9e4d9"/>
+  <circle cx="120" cy="86" r="54" fill="#f1ece1"/>
+
+  <!-- 바닥 옆 작은 잎사귀 -->
+  <path d="M168 134c8-9 17-12 25-7-2 10-9 17-20 18" fill="#dcece4" stroke="#23211d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M188 129c-6 4-12 8-17 13" stroke="#1f6b4b" stroke-width="1.4" stroke-linecap="round"/>
+
+  <g stroke="#23211d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 뒤쪽 손잡이 -->
+    <path d="M101 66V50c0-11 8.5-19 19-19s19 8 19 19v16" fill="none" stroke="#a63c1f" stroke-width="2.2"/>
+    <!-- 에코백 몸체 -->
+    <path d="M74 66h92l-6 73a8 8 0 0 1-8 7.5H88a8 8 0 0 1-8-7.5z" fill="#faf8f2"/>
+    <!-- 앞쪽 손잡이 -->
+    <path d="M97 66V53c0-11 10-19 23-19s23 8 23 19v13" fill="none" stroke="#c84b28" stroke-width="2.6"/>
+
+    <!-- 가방 입구 박음질 선 -->
+    <path d="M76 76h88" stroke="#cfc9bd" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+    <!-- 앞주머니와 살짝 꽂힌 메모지/연필 -->
+    <path d="M126 94l14-14 6 6-14 14z" fill="#e6d5b8" stroke-width="1.5"/>
+    <path d="M140 80l4-4 6 6-4 4" fill="#c84b28" stroke-width="1.5"/>
+    <rect x="94" y="92" width="52" height="36" rx="4" fill="#f2ede2"/>
+    <path d="M104 104h22M104 112h32M104 120h16" stroke="#9b958b" stroke-width="1.6"/>
+  </g>
+
+  <!-- 소소한 상단 포인트 -->
+  <circle cx="72" cy="46" r="3" fill="#c84b28"/>
+  <path d="M170 42v8M166 46h8" stroke="#9b958b" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
