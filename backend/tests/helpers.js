@@ -5,6 +5,11 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { openDb } from '../src/db.js';
 import { createApp } from '../src/app.js';
+import { hashPassword } from '../src/auth/password.js';
+import { issueToken } from '../src/auth/tokens.js';
+
+const TEST_PASSWORD = 'pass1234';
+let testPasswordRecord; // 테스트 회원이 함께 쓰는 { salt, hash }. 파일마다 한 번만 계산한다.
 
 /*
  * 개발 PC(Windows)에서는 테스트 파일 여러 개가 동시에 소켓을 쓰면, 우리 코드와 상관없이
@@ -92,13 +97,19 @@ export async function startTestServer(t, { jwtTtlSeconds = 3600 } = {}) {
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const request = createRequester(baseUrl);
 
-  /** 회원가입 후 로그인해서 { id, username, token }을 돌려준다. */
+  /**
+   * 테스트 회원을 만들고 { id, username, token }을 돌려준다.
+   * 회원가입·로그인 API는 auth.test.js와 persistence.test.js에서 따로 확인하므로, 여기서는
+   * 회원을 DB에 바로 넣고 로그인 API와 같은 함수(issueToken)로 토큰을 만든다.
+   * 회원마다 scrypt를 두 번씩 계산하지 않아 테스트가 훨씬 빨라진다.
+   * 비밀번호는 TEST_PASSWORD라서 이 회원으로 실제 로그인도 할 수 있다.
+   */
   async function createUser(username, name = username) {
-    const password = 'pass1234';
-    const signup = await request('POST', '/api/auth/signup', { body: { username, password, name } });
-    if (signup.status !== 201) throw new Error(`회원가입 실패: ${JSON.stringify(signup.body)}`);
-    const login = await request('POST', '/api/auth/login', { body: { username, password } });
-    return { id: signup.body.id, username, token: login.body.accessToken };
+    testPasswordRecord ??= await hashPassword(TEST_PASSWORD);
+    const inserted = db.prepare('INSERT INTO users (username, name, salt, password_hash) VALUES (?, ?, ?, ?)')
+      .run(username, name, testPasswordRecord.salt, testPasswordRecord.hash);
+    const id = Number(inserted.lastInsertRowid);
+    return { id, username, token: issueToken(id, { secret: jwtSecret, ttlSeconds: jwtTtlSeconds }) };
   }
 
   return { db, dbPath, jwtSecret, baseUrl, request, createUser, addCleanup };
