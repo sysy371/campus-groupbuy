@@ -1,0 +1,26 @@
+# 의존성과 빌드 결과
+node_modules/
+dist/
+
+# 실행 중 생성되는 DB와 서명 키
+data/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+jwt-secret*
+
+# 비밀 설정
+.env
+.env.*
+!.env.example
+
+# 수업 안내 자료 (저장소에 포함하지 않음)
+/Term_Project_안내문.pdf
+
+# 편집기·운영체제
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
