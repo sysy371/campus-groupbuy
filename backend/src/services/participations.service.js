@@ -1,5 +1,6 @@
 import { SQL_NOW, transaction } from '../db.js';
 import { AppError, conflict, forbidden, invalidState, notFound } from '../errors.js';
+import { createSettle } from './settlement.js';
 
 /** 참여 행(+ 참여자 이름)을 API 응답 형식으로 바꾼다. */
 export function toParticipationResponse(row) {
@@ -42,6 +43,7 @@ export function createParticipationService(db, { groupBuys }) {
   const updateStatus = db.prepare(
     `UPDATE participations SET status = ?, updated_at = ${SQL_NOW} WHERE id = ?`
   );
+  const settle = createSettle(db);
 
   function getGroupBuyRowOrThrow(id) {
     const row = findGroupBuy.get(id);
@@ -84,6 +86,15 @@ export function createParticipationService(db, { groupBuys }) {
     }
   }
 
+  /**
+   * 품절 자동 마감: 신청 수량이 최대 수량에 닿으면 같은 트랜잭션 안에서 바로 마감한다.
+   * 최대 수량 ≥ 목표 수량이므로 품절이면 항상 목표 달성이다 → CLOSED, 참여 전원 CONFIRMED.
+   */
+  function closeIfSoldOut(groupBuyId) {
+    const groupBuy = findGroupBuy.get(groupBuyId);
+    if (groupBuy.reserved_quantity === groupBuy.max_quantity) settle(groupBuyId, 'CLOSED');
+  }
+
   /** 변경이 끝난 참여와 공구를 함께 돌려준다. 화면이 남은 수량·상태를 바로 갱신할 수 있다. */
   function result(participationId) {
     const participation = toParticipationResponse(findParticipation.get(participationId));
@@ -109,6 +120,7 @@ export function createParticipationService(db, { groupBuys }) {
 
         adjustReserved(groupBuy, quantity);
         const inserted = insertParticipation.run(groupBuyId, user.id, quantity);
+        closeIfSoldOut(groupBuyId);
         return result(Number(inserted.lastInsertRowid));
       });
     },
@@ -126,6 +138,7 @@ export function createParticipationService(db, { groupBuys }) {
         if (delta !== 0) {
           adjustReserved(groupBuy, delta);
           updateQuantity.run(quantity, participationId);
+          closeIfSoldOut(groupBuy.id);
         }
         return result(participationId);
       });

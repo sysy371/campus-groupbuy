@@ -153,3 +153,57 @@ test('개설자가 아니면 공구를 취소할 수 없고, 이미 끝난 공�
   assert.equal(readGroupBuy().status, 'FAILED');
   assert.deepEqual(statusesOf(db, groupBuy.id), ['VOIDED']);
 });
+
+// ── 품절 자동 마감 ────────────────────────────────────
+
+test('마지막 남은 수량을 신청하면 같은 요청 안에서 공구가 CLOSED가 되고 참여 전원이 CONFIRMED가 된다', async (t) => {
+  const { db, a, b, c, groupBuy, join } = await setupGroupBuy(t);
+  await join(a, 2);
+  await join(b, 2);
+
+  const res = await join(c, 1); // 5/5
+
+  assert.equal(res.status, 201);
+  assert.equal(res.body.groupBuy.status, 'CLOSED');
+  assert.equal(res.body.groupBuy.remainingQuantity, 0);
+  assert.ok(res.body.groupBuy.closedAt);
+  assert.equal(res.body.participation.status, 'CONFIRMED');
+  assert.deepEqual(statusesOf(db, groupBuy.id), ['CONFIRMED', 'CONFIRMED', 'CONFIRMED']);
+  assertReservedInvariant(db);
+});
+
+test('수량 변경으로 최대 수량에 닿아도 자동 마감된다', async (t) => {
+  const { db, a, b, c, groupBuy, join, changeQuantity } = await setupGroupBuy(t);
+  await join(a, 2);
+  const joinedB = await join(b, 1);
+  await join(c, 1); // 4/5
+
+  const res = await changeQuantity(b, joinedB.body.participation.id, 2); // 5/5
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.groupBuy.status, 'CLOSED');
+  assert.deepEqual(statusesOf(db, groupBuy.id), ['CONFIRMED', 'CONFIRMED', 'CONFIRMED']);
+  assertReservedInvariant(db);
+});
+
+test('목표를 넘었어도 품절 전에는 자동 마감하지 않는다', async (t) => {
+  const { a, b, join, readGroupBuy } = await setupGroupBuy(t);
+  await join(a, 2);
+  const res = await join(b, 2); // 4/5, 목표 3 달성
+
+  assert.equal(res.body.groupBuy.status, 'OPEN');
+  assert.equal(readGroupBuy().status, 'OPEN');
+});
+
+test('자동 마감된 뒤에는 다른 회원이 참여할 수 없다', async (t) => {
+  const { createUser, a, b, c, join } = await setupGroupBuy(t);
+  await join(a, 2);
+  await join(b, 2);
+  await join(c, 1);
+  const d = await createUser('member_d');
+
+  const res = await join(d, 1);
+
+  assert.equal(res.status, 409);
+  assert.equal(res.body.code, 'INVALID_STATE');
+});
