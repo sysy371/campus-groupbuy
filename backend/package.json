@@ -1,0 +1,19 @@
+{
+  "name": "campus-groupbuy-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "캠퍼스 공동구매 API 서버",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "jsonwebtoken": "9.0.3"
+  }
+}

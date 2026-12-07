@@ -1,0 +1,7 @@
+# 저장소에는 LF로 저장해 Docker(Linux) 빌드에서 줄바꿈 문제가 생기지 않게 한다.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
