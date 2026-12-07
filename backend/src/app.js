@@ -1,5 +1,6 @@
 import express from 'express';
 import { errorHandler, notFound } from './errors.js';
+import { authRouter } from './routes/auth.routes.js';
 
 /**
  * Express 앱을 만든다.
@@ -14,6 +15,8 @@ export function createApp({ db }) {
     db.prepare('SELECT 1').get(); // DB 연결까지 확인한다.
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/auth', authRouter({ db }));
 
   // 위에서 처리하지 않은 /api 요청은 JSON 404로 응답한다.
   app.use('/api', () => {
