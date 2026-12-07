@@ -152,6 +152,21 @@ export function createGroupBuyService(db) {
         settle(id, row.reserved_quantity >= row.target_quantity ? 'CLOSED' : 'FAILED');
         return toGroupBuyResponse(getRowOrThrow(id));
       });
+    },
+
+    /**
+     * 개설 취소: 개설자만, OPEN일 때만. 공구는 CANCELLED, 진행 중인 참여는 모두 VOIDED.
+     * 참여 기록이 있어 삭제할 수 없는 공구를 끝내는 방법이다.
+     */
+    cancel(user, id) {
+      return transaction(db, () => {
+        const row = getRowOrThrow(id);
+        assertOwner(row, user, '본인이 개설한 공구만 취소할 수 있습니다.');
+        if (row.status !== 'OPEN') throw invalidState('진행 중(OPEN)인 공구만 취소할 수 있습니다.');
+
+        settle(id, 'CANCELLED');
+        return toGroupBuyResponse(getRowOrThrow(id));
+      });
     }
   };
 }

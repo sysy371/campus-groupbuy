@@ -107,3 +107,49 @@ test('마감 요청에 본문 필드를 보내면 400이다', async (t) => {
   assert.equal(res.status, 400);
   assert.equal(readGroupBuy().status, 'OPEN');
 });
+
+// ── 개설 취소 ─────────────────────────────────────────
+
+test('개설자가 공구를 취소하면 CANCELLED가 되고 진행 중인 참여는 모두 VOIDED가 된다', async (t) => {
+  const { db, request, owner, a, b, groupBuy, join } = await setupGroupBuy(t);
+  await join(a, 2);
+  await join(b, 2); // 목표를 넘었어도 취소할 수 있다.
+
+  const res = await request('POST', `/api/group-buys/${groupBuy.id}/cancel`, { token: owner.token });
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, 'CANCELLED');
+  assert.equal(res.body.reservedQuantity, 4);
+  assert.ok(res.body.closedAt);
+  assert.deepEqual(statusesOf(db, groupBuy.id), ['VOIDED', 'VOIDED']);
+  assertReservedInvariant(db);
+});
+
+test('참여 기록이 있어 삭제할 수 없는 공구도 개설 취소는 할 수 있다', async (t) => {
+  const { request, owner, a, groupBuy, join, readGroupBuy } = await setupGroupBuy(t);
+  await join(a, 1);
+
+  const deleted = await request('DELETE', `/api/group-buys/${groupBuy.id}`, { token: owner.token });
+  assert.equal(deleted.body.code, 'HAS_PARTICIPATIONS');
+
+  const cancelled = await request('POST', `/api/group-buys/${groupBuy.id}/cancel`, { token: owner.token });
+  assert.equal(cancelled.status, 200);
+  assert.equal(readGroupBuy().status, 'CANCELLED');
+});
+
+test('개설자가 아니면 공구를 취소할 수 없고, 이미 끝난 공구는 취소할 수 없다', async (t) => {
+  const { db, request, owner, a, groupBuy, join, readGroupBuy } = await setupGroupBuy(t);
+  await join(a, 1);
+
+  const byMember = await request('POST', `/api/group-buys/${groupBuy.id}/cancel`, { token: a.token });
+  assert.equal(byMember.status, 403);
+  assert.equal(byMember.body.code, 'FORBIDDEN');
+  assert.equal(readGroupBuy().status, 'OPEN');
+
+  await request('POST', `/api/group-buys/${groupBuy.id}/close`, { token: owner.token }); // 목표 미달 → FAILED
+  const afterClose = await request('POST', `/api/group-buys/${groupBuy.id}/cancel`, { token: owner.token });
+  assert.equal(afterClose.status, 409);
+  assert.equal(afterClose.body.code, 'INVALID_STATE');
+  assert.equal(readGroupBuy().status, 'FAILED');
+  assert.deepEqual(statusesOf(db, groupBuy.id), ['VOIDED']);
+});

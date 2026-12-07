@@ -70,6 +70,13 @@ export function groupBuysRouter({ service, auth }) {
     res.json(service.close(req.user, id));
   });
 
+  // 개설 취소: 본문 없음.
+  router.post('/:id/cancel', auth.requireAuth, (req, res) => {
+    const id = parseId(req.params.id, '공동구매 ID');
+    readBody(req.body, [], { allowEmpty: true });
+    res.json(service.cancel(req.user, id));
+  });
+
   // 공구 삭제: 성공하면 본문 없이 204.
   router.delete('/:id', auth.requireAuth, (req, res) => {
     service.remove(req.user, parseId(req.params.id, '공동구매 ID'));
