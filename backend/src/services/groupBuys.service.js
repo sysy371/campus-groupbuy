@@ -55,6 +55,7 @@ export function createGroupBuyService(db) {
        SET title = ?, description = ?, unit_price = ?, target_quantity = ?,
            max_quantity = ?, max_per_user = ?, updated_at = ${NOW}
      WHERE id = ?`);
+  const deleteGroupBuy = db.prepare('DELETE FROM group_buys WHERE id = ?');
 
   function getRowOrThrow(id) {
     const row = findById.get(id);
@@ -120,6 +121,22 @@ export function createGroupBuyService(db) {
           next.maxQuantity, next.maxPerUser, id
         );
         return toGroupBuyResponse(getRowOrThrow(id));
+      });
+    },
+
+    /**
+     * 공구 삭제: 개설자만, OPEN이고 참여 기록(취소 포함)이 한 건도 없을 때만 지운다.
+     * 참여 기록이 있으면 참여자 기록이 사라지지 않도록 삭제 대신 개설 취소를 쓰게 한다.
+     */
+    remove(user, id) {
+      transaction(db, () => {
+        const row = getRowOrThrow(id);
+        assertOwner(row, user, '본인이 개설한 공구만 삭제할 수 있습니다.');
+        if (row.status !== 'OPEN') throw invalidState('진행 중(OPEN)인 공구만 삭제할 수 있습니다.');
+        if (row.has_records) {
+          throw conflict('HAS_PARTICIPATIONS', '참여 기록이 있는 공구는 삭제할 수 없습니다. 개설 취소를 이용해 주세요.');
+        }
+        deleteGroupBuy.run(id);
       });
     }
   };

@@ -134,3 +134,53 @@ test('진행 중(OPEN)이 아닌 공구는 수정할 수 없다', async (t) => {
   assert.equal(res.status, 409);
   assert.equal(res.body.code, 'INVALID_STATE');
 });
+
+// ── 삭제 ──────────────────────────────────────────────
+
+test('개설자는 참여 기록이 없는 공구를 삭제할 수 있다 (204)', async (t) => {
+  const { db, request, owner, groupBuy } = await setup(t);
+
+  const res = await request('DELETE', `/api/group-buys/${groupBuy.id}`, { token: owner.token });
+
+  assert.equal(res.status, 204);
+  assert.equal(res.body, null);
+  assert.equal(readRow(db, groupBuy.id), undefined);
+  assert.equal((await request('GET', `/api/group-buys/${groupBuy.id}`)).status, 404);
+});
+
+test('개설자가 아니면 삭제할 수 없다 (403), 로그인하지 않으면 401', async (t) => {
+  const { db, request, other, groupBuy } = await setup(t);
+
+  const byOther = await request('DELETE', `/api/group-buys/${groupBuy.id}`, { token: other.token });
+  assert.equal(byOther.status, 403);
+  assert.equal(byOther.body.code, 'FORBIDDEN');
+
+  const anonymous = await request('DELETE', `/api/group-buys/${groupBuy.id}`);
+  assert.equal(anonymous.status, 401);
+
+  assert.ok(readRow(db, groupBuy.id));
+});
+
+test('참여 기록이 있으면 (취소된 기록뿐이어도) 삭제할 수 없다', async (t) => {
+  const { db, request, owner, other, groupBuy } = await setup(t);
+  insertCancelledParticipation(db, groupBuy.id, other.id);
+
+  const res = await request('DELETE', `/api/group-buys/${groupBuy.id}`, { token: owner.token });
+
+  assert.equal(res.status, 409);
+  assert.equal(res.body.code, 'HAS_PARTICIPATIONS');
+  assert.ok(readRow(db, groupBuy.id));
+});
+
+test('진행 중(OPEN)이 아닌 공구는 삭제할 수 없고, 없는 공구는 404다', async (t) => {
+  const { db, request, owner, groupBuy } = await setup(t);
+  db.prepare("UPDATE group_buys SET status = 'FAILED' WHERE id = ?").run(groupBuy.id);
+
+  const res = await request('DELETE', `/api/group-buys/${groupBuy.id}`, { token: owner.token });
+  assert.equal(res.status, 409);
+  assert.equal(res.body.code, 'INVALID_STATE');
+  assert.ok(readRow(db, groupBuy.id));
+
+  const missing = await request('DELETE', '/api/group-buys/999', { token: owner.token });
+  assert.equal(missing.status, 404);
+});

@@ -63,5 +63,11 @@ export function groupBuysRouter({ service, auth }) {
     res.json(service.update(req.user, id, changes));
   });
 
+  // 공구 삭제: 성공하면 본문 없이 204.
+  router.delete('/:id', auth.requireAuth, (req, res) => {
+    service.remove(req.user, parseId(req.params.id, '공동구매 ID'));
+    res.status(204).end();
+  });
+
   return router;
 }
