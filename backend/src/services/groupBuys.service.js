@@ -1,6 +1,12 @@
-import { badInput, notFound } from '../errors.js';
+import { transaction } from '../db.js';
+import { badInput, conflict, forbidden, invalidState, notFound } from '../errors.js';
 
 export const GROUP_BUY_STATUSES = ['OPEN', 'CLOSED', 'FAILED', 'CANCELLED', 'COMPLETED'];
+
+// 참여 기록이 생기면 바꿀 수 없는 항목 (참여자가 보고 신청한 조건)
+const LOCKED_FIELDS = ['unitPrice', 'targetQuantity', 'maxQuantity', 'maxPerUser'];
+
+const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
 // 취소되지 않고 수량을 차지하는 참여 상태 (참여자 수 계산용)
 const ACTIVE_PARTICIPATION = "('JOINED', 'CONFIRMED', 'RECEIVED')";
@@ -44,11 +50,20 @@ export function createGroupBuyService(db) {
   const insertGroupBuy = db.prepare(`
     INSERT INTO group_buys (owner_id, title, description, unit_price, target_quantity, max_quantity, max_per_user)
     VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  const updateGroupBuy = db.prepare(`
+    UPDATE group_buys
+       SET title = ?, description = ?, unit_price = ?, target_quantity = ?,
+           max_quantity = ?, max_per_user = ?, updated_at = ${NOW}
+     WHERE id = ?`);
 
   function getRowOrThrow(id) {
     const row = findById.get(id);
     if (!row) throw notFound('공동구매를 찾을 수 없습니다.');
     return row;
+  }
+
+  function assertOwner(row, user, message) {
+    if (row.owner_id !== user.id) throw forbidden(message);
   }
 
   /** 수량 항목끼리의 관계를 검사한다. (각 값의 범위는 라우터에서 먼저 검사) */
@@ -76,6 +91,36 @@ export function createGroupBuyService(db) {
         input.targetQuantity, input.maxQuantity, input.maxPerUser
       );
       return toGroupBuyResponse(getRowOrThrow(Number(result.lastInsertRowid)));
+    },
+
+    /**
+     * 공구 수정: 개설자만, OPEN일 때만 가능하다.
+     * 참여 기록(취소 포함)이 있으면 제목·설명만 바꿀 수 있다. 잠긴 항목도 값이 같으면 통과시킨다.
+     * changes에는 보낸 항목만 들어 있다. 검사부터 저장까지 한 트랜잭션에서 처리해서
+     * 검사와 저장 사이에 다른 사람의 참여가 끼어들지 못하게 한다.
+     */
+    update(user, id, changes) {
+      return transaction(db, () => {
+        const row = getRowOrThrow(id);
+        assertOwner(row, user, '본인이 개설한 공구만 수정할 수 있습니다.');
+        if (row.status !== 'OPEN') throw invalidState('진행 중(OPEN)인 공구만 수정할 수 있습니다.');
+
+        const current = toGroupBuyResponse(row);
+        const changesLockedField = LOCKED_FIELDS.some(
+          (field) => changes[field] !== undefined && changes[field] !== current[field]
+        );
+        if (row.has_records && changesLockedField) {
+          throw conflict('FIELDS_LOCKED', '참여 기록이 있는 공구는 제목과 설명만 수정할 수 있습니다.');
+        }
+
+        const next = { ...current, ...changes };
+        assertQuantityRelations(next);
+        updateGroupBuy.run(
+          next.title, next.description, next.unitPrice, next.targetQuantity,
+          next.maxQuantity, next.maxPerUser, id
+        );
+        return toGroupBuyResponse(getRowOrThrow(id));
+      });
     }
   };
 }

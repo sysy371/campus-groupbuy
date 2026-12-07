@@ -49,5 +49,19 @@ export function groupBuysRouter({ service, auth }) {
     res.status(201).location(`/api/group-buys/${created.id}`).json(created);
   });
 
+  // 공구 수정: 보낸 항목만 바꾼다. 하나도 없으면 400.
+  router.patch('/:id', auth.requireAuth, (req, res) => {
+    const id = parseId(req.params.id, '공동구매 ID');
+    const body = readBody(req.body, FIELDS);
+    const changes = {};
+    for (const field of FIELDS) {
+      const value = readField(body, field, false);
+      if (value !== undefined) changes[field] = value;
+    }
+    if (Object.keys(changes).length === 0) throw badInput('수정할 항목을 하나 이상 보내 주세요.');
+
+    res.json(service.update(req.user, id, changes));
+  });
+
   return router;
 }
