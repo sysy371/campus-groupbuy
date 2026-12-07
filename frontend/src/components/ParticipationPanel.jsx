@@ -24,8 +24,9 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
   const { pending, error, submit, clearError } = useSubmit();
   const [quantity, setQuantity] = useState(String(mine?.status === 'JOINED' ? mine.quantity : 1));
   const [success, setSuccess] = useState('');
+  const isOpen = groupBuy.status === 'OPEN';
 
-  if (!user) {
+  if (!user && isOpen) {
     return (
       <div className="card panel-card login-prompt">
         <img src={campusTicket} alt="" className="prompt-illustration" width="160" height="92" />
@@ -35,7 +36,16 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
     );
   }
 
-  const isOpen = groupBuy.status === 'OPEN';
+  // 끝난 공구는 로그인해도 참여할 수 없으므로, 로그인 안내 대신 공구가 어떻게 끝났는지만 알린다.
+  if (!user) {
+    return (
+      <div className="card panel-card stack">
+        <h2>참여 안내</h2>
+        <StatusNote status={groupBuy.status}>{finishedMessage(groupBuy, null)}</StatusNote>
+      </div>
+    );
+  }
+
   const joined = mine?.status === 'JOINED';
   const preview = Number.isInteger(Number(quantity)) && Number(quantity) > 0
     ? `합계 ${won(Number(quantity) * groupBuy.unitPrice)}`
@@ -122,6 +132,14 @@ export default function ParticipationPanel({ groupBuy, onChanged }) {
   );
 }
 
+// 끝난 공구에 참여하지 않은 사람(비로그인 포함)에게 보여 줄 공구 결과
+const ENDED_MESSAGES = {
+  CLOSED: '모집이 끝나 구매가 확정된 공구입니다.',
+  COMPLETED: '모든 참여자가 물건을 받아 완료된 공구입니다.',
+  FAILED: '목표 수량에 못 미쳐 무산된 공구입니다.',
+  CANCELLED: '개설자가 취소한 공구입니다.'
+};
+
 /** 모집이 끝난 공구에서 내 참여 결과 안내 */
 function finishedMessage(groupBuy, mine) {
   const total = mine ? won(mine.quantity * groupBuy.unitPrice) : '';
@@ -135,6 +153,6 @@ function finishedMessage(groupBuy, mine) {
         ? '목표 수량에 못 미쳐 공구가 무산되었습니다. 참여는 무효 처리되었습니다.'
         : '개설자가 공구를 취소했습니다. 참여는 무효 처리되었습니다.';
     default:
-      return '모집이 끝난 공구입니다.';
+      return ENDED_MESSAGES[groupBuy.status] ?? '모집이 끝난 공구입니다.';
   }
 }
