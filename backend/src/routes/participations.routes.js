@@ -34,5 +34,13 @@ export function participationsRouter({ service, auth }) {
     res.json(service.cancel(req.user, participationId));
   });
 
+  // 수령 확인: 본문 없음 — 그 공구의 개설자만
+  router.post('/participations/:id/pickup', auth.requireAuth, (req, res) => {
+    const participationId = parseId(req.params.id, '참여 ID');
+    readBody(req.body, [], { allowEmpty: true });
+
+    res.json(service.pickup(req.user, participationId));
+  });
+
   return router;
 }

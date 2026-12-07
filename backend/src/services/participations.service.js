@@ -44,6 +44,12 @@ export function createParticipationService(db, { groupBuys }) {
     `UPDATE participations SET status = ?, updated_at = ${SQL_NOW} WHERE id = ?`
   );
   const settle = createSettle(db);
+  const countConfirmed = db.prepare(
+    "SELECT COUNT(*) AS n FROM participations WHERE group_buy_id = ? AND status = 'CONFIRMED'"
+  );
+  const completeGroupBuy = db.prepare(
+    `UPDATE group_buys SET status = 'COMPLETED', updated_at = ${SQL_NOW} WHERE id = ? AND status = 'CLOSED'`
+  );
 
   function getGroupBuyRowOrThrow(id) {
     const row = findGroupBuy.get(id);
@@ -153,6 +159,27 @@ export function createParticipationService(db, { groupBuys }) {
         const { participation, groupBuy } = getOwnJoinedParticipation(user, participationId, '취소');
         updateStatus.run('CANCELLED', participationId);
         adjustReserved(groupBuy, -participation.quantity);
+        return result(participationId);
+      });
+    },
+
+    /**
+     * 수령 확인: 그 공구의 개설자만. 마감(CLOSED)된 공구의 확정(CONFIRMED) 참여를 RECEIVED로 바꾼다.
+     * 마지막 확정 참여까지 수령하면 같은 트랜잭션에서 공구를 COMPLETED로 바꾼다.
+     */
+    pickup(user, participationId) {
+      return transaction(db, () => {
+        const participation = getParticipationRowOrThrow(participationId);
+        const groupBuy = findGroupBuy.get(participation.group_buy_id);
+        if (groupBuy.owner_id !== user.id) {
+          throw forbidden('본인이 개설한 공구의 참여만 수령 확인할 수 있습니다.');
+        }
+        if (groupBuy.status !== 'CLOSED' || participation.status !== 'CONFIRMED') {
+          throw invalidState('마감된 공구의 확정된 참여만 수령 확인할 수 있습니다.');
+        }
+
+        updateStatus.run('RECEIVED', participationId);
+        if (countConfirmed.get(groupBuy.id).n === 0) completeGroupBuy.run(groupBuy.id);
         return result(participationId);
       });
     }

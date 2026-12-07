@@ -207,3 +207,73 @@ test('자동 마감된 뒤에는 다른 회원이 참여할 수 없다', async (
   assert.equal(res.status, 409);
   assert.equal(res.body.code, 'INVALID_STATE');
 });
+
+// ── 수령 확인 ─────────────────────────────────────────
+
+const pickup = (request, user, participationId) =>
+  request('POST', `/api/participations/${participationId}/pickup`, { token: user.token });
+
+test('개설자가 확정된 참여를 수령 확인하고, 마지막 참여까지 수령하면 공구가 COMPLETED가 된다', async (t) => {
+  const { db, request, owner, a, b, groupBuy, join, readGroupBuy } = await setupGroupBuy(t);
+  const joinedA = await join(a, 2);
+  const joinedB = await join(b, 1);
+  await request('POST', `/api/group-buys/${groupBuy.id}/close`, { token: owner.token });
+
+  const first = await pickup(request, owner, joinedA.body.participation.id);
+  assert.equal(first.status, 200);
+  assert.equal(first.body.participation.status, 'RECEIVED');
+  assert.equal(first.body.groupBuy.status, 'CLOSED'); // 아직 b가 남음
+
+  const last = await pickup(request, owner, joinedB.body.participation.id);
+  assert.equal(last.status, 200);
+  assert.equal(last.body.groupBuy.status, 'COMPLETED');
+  assert.equal(readGroupBuy().status, 'COMPLETED');
+  assert.deepEqual(statusesOf(db, groupBuy.id), ['RECEIVED', 'RECEIVED']);
+  assertReservedInvariant(db);
+});
+
+test('같은 참여를 두 번 수령 확인하면 두 번째는 409다', async (t) => {
+  const { request, owner, a, b, groupBuy, join } = await setupGroupBuy(t);
+  const joinedA = await join(a, 2);
+  await join(b, 1);
+  await request('POST', `/api/group-buys/${groupBuy.id}/close`, { token: owner.token });
+
+  const first = await pickup(request, owner, joinedA.body.participation.id);
+  const second = await pickup(request, owner, joinedA.body.participation.id);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 409);
+  assert.equal(second.body.code, 'INVALID_STATE');
+});
+
+test('개설자가 아니면 (참여자 본인도) 수령 확인을 할 수 없다', async (t) => {
+  const { request, owner, a, b, groupBuy, join, readParticipation } = await setupGroupBuy(t);
+  const joinedA = await join(a, 2);
+  await join(b, 1);
+  await request('POST', `/api/group-buys/${groupBuy.id}/close`, { token: owner.token });
+  const id = joinedA.body.participation.id;
+
+  for (const user of [a, b]) {
+    const res = await pickup(request, user, id);
+    assert.equal(res.status, 403, user.username);
+    assert.equal(res.body.code, 'FORBIDDEN', user.username);
+  }
+  assert.equal(readParticipation(id).status, 'CONFIRMED');
+});
+
+test('마감 전이거나 무산된 공구의 참여는 수령 확인할 수 없다', async (t) => {
+  const { request, owner, a, groupBuy, join, readParticipation } = await setupGroupBuy(t);
+  const joinedA = await join(a, 2);
+  const id = joinedA.body.participation.id;
+
+  const beforeClose = await pickup(request, owner, id);
+  assert.equal(beforeClose.status, 409);
+  assert.equal(beforeClose.body.code, 'INVALID_STATE');
+
+  await request('POST', `/api/group-buys/${groupBuy.id}/close`, { token: owner.token }); // 2/3 → FAILED
+  const afterFail = await pickup(request, owner, id);
+  assert.equal(afterFail.status, 409);
+  assert.equal(readParticipation(id).status, 'VOIDED');
+
+  assert.equal((await pickup(request, owner, 999)).status, 404);
+});
