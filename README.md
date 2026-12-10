@@ -123,6 +123,20 @@ npm start
 
 시연 데이터는 상태를 직접 바꾸지 않고, 화면에서 쓰는 것과 같은 서비스 함수(참여·마감·취소·수령)를 차례로 불러 만듭니다.
 
+### DB 내용 확인
+
+화면이나 API를 거치지 않고 DB에 저장된 값을 그대로 보여 주는 읽기 전용 명령입니다. 마감·취소 같은 작업 전후에 실행하면 공구(`group_buys`)와 참여(`participations`)의 상태가 함께 바뀌었는지, 신청 수량(`reserved_quantity`)이 취소되지 않은 참여 수량의 합과 같은지 확인할 수 있습니다.
+
+```bash
+# 로컬 (backend 폴더에서)
+npm run db:show       # 공구 전체 요약
+npm run db:show 6     # 6번 공구와 그 참여 기록
+
+# Docker (실행 중인 컨테이너 안에서)
+docker exec campus-groupbuy node scripts/show-db.js
+docker exec campus-groupbuy node scripts/show-db.js 6
+```
+
 ## 테스트
 
 ```bash
@@ -168,6 +182,7 @@ npm test
 │   │   ├── auth/           비밀번호 해시, JWT 발급·검증, 인증 미들웨어
 │   │   ├── routes/         API 라우터 (요청 형식 검사 후 서비스 호출)
 │   │   └── services/       업무 규칙과 트랜잭션 (권한·상태·수량 검사, 저장)
+│   ├── scripts/            DB 내용 확인 명령 (show-db.js, 읽기 전용)
 │   └── tests/              자동화 테스트
 ├── frontend/
 │   ├── src/
