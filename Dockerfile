@@ -40,6 +40,8 @@ WORKDIR /app/backend
 COPY --from=backend-deps /app/backend/node_modules ./node_modules
 COPY backend/package.json ./
 COPY backend/src ./src
+# DB 내용 확인 명령: docker exec <컨테이너 이름> node scripts/show-db.js [공구 번호]
+COPY backend/scripts ./scripts
 # 서버는 기본으로 backend 옆의 frontend/dist를 화면으로 제공한다 (STATIC_DIR).
 COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
 
