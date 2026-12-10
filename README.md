@@ -4,7 +4,7 @@
 
 웹서비스설계 Term Project (개인)
 
-> 배포 주소와 채점용 계정은 LMS에 제출합니다. 아래 방법으로 직접 실행할 때는 시연 계정 비밀번호를 실행하는 사람이 정합니다.
+> 배포 주소: http://s.jedutools.io:44136 (JCloud). 채점용 계정 비밀번호는 LMS에 제출합니다. 아래 방법으로 직접 실행할 때는 시연 계정 비밀번호를 실행하는 사람이 정합니다.
 
 ## 주요 기능
 
@@ -57,6 +57,31 @@ docker run -d --name campus-groupbuy -p 3000:3000 \
 - 처음 상태로 되돌리기: `docker rm -f campus-groupbuy` 후 `docker volume rm campus-groupbuy-data`, 그리고 `docker run`을 다시 실행합니다.
 - 환경변수를 여러 개 넣을 때는 `.env.example`을 `.env`로 복사해 채운 뒤 `docker run --env-file .env ...`를 사용할 수 있습니다.
 - 이미지와 같은 환경에서 자동화 테스트 실행: `docker build --target test .`
+
+## JCloud 배포
+
+JCloud 인스턴스(Ubuntu 24.04)에서 저장소를 받아 위와 같은 이미지를 빌드하고 실행합니다.
+
+```bash
+# 1) Docker 설치 (buildx가 있어야 테스트 단계를 건너뛰고 실행 이미지만 빌드합니다)
+sudo apt-get update
+sudo apt-get install -y docker.io docker-buildx
+
+# 2) 저장소 받기와 이미지 빌드
+git clone https://github.com/sysy371/campus-groupbuy.git
+cd campus-groupbuy
+sudo docker build -t campus-groupbuy .
+
+# 3) 실행 (--restart unless-stopped: 서버가 재부팅돼도 컨테이너가 다시 켜짐)
+sudo docker run -d --name campus-groupbuy --restart unless-stopped \
+  -p 3000:3000 -v campus-groupbuy-data:/app/data \
+  -e DEMO_PASSWORD=<비밀번호> \
+  campus-groupbuy
+```
+
+- JCloud는 인스턴스의 포트를 바깥 포트로 연결합니다(포트 포워딩). 이 인스턴스는 서버 3000번이 바깥 44136번에 연결되어 있어 `http://s.jedutools.io:44136`으로 접속합니다.
+- 확인: `sudo docker ps`의 상태에 `(healthy)`가 붙고, `http://s.jedutools.io:44136/api/health`가 `{"status":"ok"}`이면 정상입니다.
+- 코드를 고친 뒤 다시 배포: `git pull` → `sudo docker build -t campus-groupbuy .` → `sudo docker rm -f campus-groupbuy` → 3)의 `docker run`. DB는 볼륨에 남아 그대로 유지됩니다.
 
 ## 로컬에서 실행 (개발)
 
