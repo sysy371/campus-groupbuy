@@ -118,7 +118,7 @@ npm start
 | `DB_PATH` | `backend/data/app.sqlite` (Docker: `/app/data/app.sqlite`) | SQLite 파일 경로 |
 | `JWT_SECRET` | (자동 생성) | JWT 서명 키, 32자 이상. 지정하지 않으면 DB 폴더의 `jwt-secret` 파일을 만들어 사용 |
 | `JWT_TTL_SECONDS` | `3600` | 로그인 토큰 유효 시간(초) |
-| `DEMO_PASSWORD` | (없음) | 지정하면 DB에 회원이 한 명도 없을 때 시연 계정 `demo1`~`demo4`와 공구 7건을 넣습니다. 시연 계정 비밀번호로 쓰이며 회원가입과 같은 규칙(8~64자, 영문·숫자 포함)을 지켜야 합니다 |
+| `DEMO_PASSWORD` | (없음) | 지정하면 DB에 회원이 한 명도 없을 때 시연 계정 `demo1`\~`demo4`와 공구 7건을 넣습니다. 시연 계정 비밀번호로 쓰이며 회원가입과 같은 규칙(8\~64자, 영문·숫자 포함)을 지켜야 합니다 |
 | `STATIC_DIR` | `frontend/dist` | 서버가 함께 제공할 화면 빌드 폴더. 폴더에 `index.html`이 없으면 API만 제공합니다 |
 
 ## DB 초기화와 시연 데이터
